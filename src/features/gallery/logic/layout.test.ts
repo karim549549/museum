@@ -11,6 +11,8 @@ import {
   slotAngle,
   slotExtent,
   wallMount,
+  doorAngle,
+  DOOR_WIDTH,
 } from './layout';
 
 describe('roomLayout', () => {
@@ -110,5 +112,16 @@ describe('wallMount', () => {
     const m = wallMount(l, 1, 2, 0.55);
     const r = Math.hypot(m.position.x, m.position.z);
     expect(Math.hypot(r, 0.55)).toBeLessThan(l.radius);
+  });
+});
+
+describe('door', () => {
+  it.each([4, 8, 40])('fits between the last work and the title (%i works)', (n) => {
+    const l = roomLayout(n);
+    const a = doorAngle(l);
+    const chord = (da: number) => 2 * l.radius * Math.sin(Math.abs(da) / 2);
+    const ext = slotExtent(paintingSize(3000, 1000).width);
+    expect(chord(a - n * l.unit)).toBeGreaterThan(ext.right + DOOR_WIDTH / 2 + 0.2);
+    expect(chord((n + 2.5) * l.unit - a)).toBeGreaterThan(TITLE_WIDTH / 2 + DOOR_WIDTH / 2 + 0.2);
   });
 });

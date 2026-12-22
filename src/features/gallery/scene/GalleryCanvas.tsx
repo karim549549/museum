@@ -6,9 +6,10 @@ import * as THREE from 'three';
 import type { Content } from '@/shared/content';
 import { attachInput } from '../input';
 import { paintingPlacement, paintingSize, roomLayout } from '../logic/layout';
-import { nearestWork } from '../logic/motion';
-import { closeWork, getUI, motion, openWork, publishWorld } from '../store';
+import { closeWork, getUI, motion, publishWorld } from '../store';
 import { CameraRig } from './CameraRig';
+import { Door } from './Door';
+import { Fixtures } from './Fixtures';
 import { Painting } from './Painting';
 import { RoomSurfaces } from './Room';
 import { TitleCard } from './TitleCard';
@@ -56,12 +57,10 @@ export default function GalleryCanvas({ content }: { content: Content }) {
         }}
         onCreated={({ scene }) => {
           scene.background = new THREE.Color('#bfbeba');
-          scene.fog = new THREE.Fog('#bfbeba', layout.radius * 1.2, layout.radius * 3.2);
+          scene.fog = new THREE.Fog('#bfbeba', layout.radius * 2.2, layout.radius * 5);
         }}
         onPointerMissed={() => {
           if (getUI().openIndex >= 0) closeWork();
-          else if (Math.abs(motion.look) > 0.6)
-            openWork(nearestWork(motion.pos + 0.06, layout.unit, layout.count));
         }}
       >
         <Suspense fallback={null}>
@@ -70,6 +69,8 @@ export default function GalleryCanvas({ content }: { content: Content }) {
           {content.works.map((w, i) => (
             <Painting key={w.slug} work={w} index={i} layout={layout} />
           ))}
+          <Fixtures layout={layout} />
+          <Door layout={layout} />
           <CameraRig />
         </Suspense>
       </Canvas>

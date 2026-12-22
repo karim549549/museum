@@ -655,3 +655,102 @@ body.room-active .gallery {
     display: none;
   }
 }
+
+/* exit through the door: veil of light */
+.exit-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #f7f5f0;
+  pointer-events: none;
+}
+.exit-veil--in {
+  animation: fade 0.7s ease 0.95s both;
+}
+.exit-veil--out {
+  animation: fade 0.65s ease reverse both;
+}
+
+/* grid view as a gallery wall */
+.gallery--wall {
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(255, 244, 222, 0.55), transparent 60%),
+    linear-gradient(180deg, #e9e7e1 0%, #e3e1db 60%, #d7d5cf 100%);
+  min-height: 100dvh;
+}
+.gallery--wall::after {
+  content: '';
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 18px;
+  background: linear-gradient(180deg, #cfcac2, #9e9890);
+  box-shadow: 0 -2px 10px rgba(255, 220, 170, 0.6);
+  pointer-events: none;
+}
+.gallery--wall .grid-view {
+  padding-top: 2rem;
+  padding-bottom: 5rem;
+}
+.gallery--wall .grid-view__intro {
+  text-align: center;
+}
+.gallery--wall .grid {
+  gap: clamp(2rem, 5vw, 4.5rem) clamp(1.5rem, 4vw, 3.5rem);
+  align-items: end;
+}
+.gallery--wall .card {
+  position: relative;
+  align-items: center;
+}
+.gallery--wall .card::before {
+  content: '';
+  position: absolute;
+  left: -15%;
+  right: -15%;
+  top: -28%;
+  height: 85%;
+  background: radial-gradient(
+    50% 50% at 50% 40%,
+    rgba(255, 238, 205, 0.75),
+    rgba(255, 238, 205, 0) 70%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+.gallery--wall .card__img {
+  position: relative;
+  z-index: 1;
+  padding: 10px;
+  background: #1f1e1c;
+  border-radius: 1px;
+  box-shadow:
+    0 2px 3px rgba(0, 0, 0, 0.25),
+    6px 18px 28px rgba(40, 32, 20, 0.28);
+}
+.gallery--wall .card__img img {
+  border-radius: 0;
+}
+.gallery--wall .card__meta {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  text-align: left;
+  min-width: 60%;
+  padding: 0.6rem 0.8rem;
+  background: #f6f5f1;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+.gallery--wall .card__meta h2 {
+  font-size: 1.02rem;
+}
+@media (max-width: 600px) {
+  .gallery--wall .card__img {
+    padding: 6px;
+  }
+  .gallery--wall .card__meta {
+    min-width: 0;
+    width: 100%;
+  }
+}

@@ -48,6 +48,7 @@ export function GalleryScreen({ content }: { content: Content }) {
   const mode = useUI((s) => s.mode);
   const introDone = useUI((s) => s.introDone);
   const leaving = useUI((s) => s.leaving);
+  const veil = useUI((s) => s.veil);
   const router = useRouter();
 
   useEffect(() => {
@@ -85,7 +86,9 @@ export function GalleryScreen({ content }: { content: Content }) {
 
   const showRoom = mode === 'room';
   return (
-    <main className={`gallery ${leaving ? 'is-leaving' : ''}`}>
+    <main
+      className={`gallery ${leaving ? 'is-leaving' : ''} ${mode === 'grid' ? 'gallery--wall' : ''}`}
+    >
       <Header
         title={content.title}
         overlay={showRoom}
@@ -94,7 +97,7 @@ export function GalleryScreen({ content }: { content: Content }) {
           <>
             {mode !== 'pending' && (
               <button className="btn btn--ghost" onClick={toggle}>
-                {showRoom ? 'Grid' : '3D room'}
+                {showRoom ? 'Grid' : 'Back to the room'}
               </button>
             )}
             <a className="btn btn--ghost" href="/contact" onClick={goContact}>
@@ -119,6 +122,7 @@ export function GalleryScreen({ content }: { content: Content }) {
       )}
 
       {mode !== 'grid' && <Loader title={content.title} />}
+      {veil !== 'none' && <div className={`exit-veil exit-veil--${veil}`} aria-hidden />}
       <noscript>
         <style>{'.loader{display:none!important}'}</style>
       </noscript>

@@ -20,6 +20,7 @@ export const motion = {
   mapDot: null as SVGElement | null,
   userInput: false,
   loadProgress: 0,
+  exitStart: -1,
 };
 
 export interface WorldWork {
@@ -44,6 +45,8 @@ export interface UIState {
   interacted: boolean;
   leaving: boolean;
   baked: boolean;
+  bakedBench: boolean;
+  veil: 'none' | 'in' | 'out';
 }
 
 let ui: UIState = {
@@ -55,6 +58,8 @@ let ui: UIState = {
   interacted: false,
   leaving: false,
   baked: false,
+  bakedBench: false,
+  veil: 'none',
 };
 const listeners = new Set<() => void>();
 
@@ -100,6 +105,21 @@ export function closeWork() {
   if (ui.openIndex < 0) return;
   if (history.state && history.state.museumOpen !== undefined) history.back();
   else finishClose();
+}
+
+/** Walk out through the door: camera walks up, door opens, white veil, then the grid wall. */
+export function startExit() {
+  if (motion.exitStart >= 0 || !world.layout) return;
+  if (ui.openIndex >= 0) setUI({ openIndex: -1 });
+  const door = nearestTurn((world.layout.count + 1.25) * world.layout.unit, motion.pos);
+  motion.pos = motion.target = door;
+  motion.exitStart = performance.now() / 1000;
+  setUI({ interacted: true, veil: 'in' });
+  setTimeout(() => {
+    motion.exitStart = -1;
+    setUI({ mode: 'grid', veil: 'out', openIndex: -1 });
+    setTimeout(() => setUI({ veil: 'none' }), 700);
+  }, 1700);
 }
 
 export function stepWork(dir: 1 | -1) {

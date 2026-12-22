@@ -15,13 +15,33 @@ const lerp3 = (a: V3, b: V3, t: number): V3 => [
   a[2] + (b[2] - a[2]) * t,
 ];
 
-export function walkPose(layout: RoomLayout, pos: number, portrait: boolean): Pose {
-  const r = portrait ? layout.walkRadius - 1 : layout.walkRadius;
-  const ahead = portrait ? 0.34 : 0.42;
+/**
+ * Where the visitor stands: well back from the wall (behind the room centre in small rooms),
+ * facing the wall, far enough to see about four works (1.6 on a portrait phone).
+ */
+export function walkDistance(layout: RoomLayout, aspect: number) {
+  const portrait = aspect < 1;
+  const fov = portrait ? 75 : 60;
+  const hHalf = Math.atan(Math.tan((fov * Math.PI) / 360) * aspect);
+  const slotArc = layout.unit * layout.radius;
+  const want = ((portrait ? 1.6 : 4) * slotArc) / (2 * Math.tan(hHalf));
+  const d = clamp(want, 4, 1.45 * layout.radius);
+  let r = layout.radius - d;
+  if (Math.abs(r) < 2.2) r = r >= 0 ? 2.2 : -2.2; // keep clear of the bench
+  return { r, fov };
+}
+
+export function walkPose(layout: RoomLayout, pos: number, aspect: number): Pose {
+  const { r, fov } = walkDistance(layout, aspect);
+  return { pos: v(point(pos, r, EYE)), look: v(point(pos, layout.radius, HANG)), fov };
+}
+
+/** Walking up to the exit door and looking through it. */
+export function doorPose(layout: RoomLayout, angle: number): Pose {
   return {
-    pos: v(point(pos, r, EYE)),
-    look: v(point(pos + ahead, layout.radius, EYE + 0.1)),
-    fov: portrait ? 88 : 60,
+    pos: v(point(angle, layout.radius - 1.3, EYE)),
+    look: v(point(angle, layout.radius + 3, EYE)),
+    fov: 60,
   };
 }
 

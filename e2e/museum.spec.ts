@@ -78,3 +78,19 @@ test('contact page renders the form', async ({ page }) => {
   await expect(page.getByLabel('Email')).toBeVisible();
   await shot(page, '4-contact');
 });
+
+test('exit door walks out to the grid wall', async ({ page }) => {
+  await enterRoom(page);
+  await page.waitForTimeout(600);
+  await page.keyboard.press('ArrowLeft'); // the door is the stop before the title
+  await page.waitForTimeout(1600);
+  await shot(page, '5-door');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(1100);
+  await shot(page, '6-door-opening');
+  await expect(page.locator('.gallery--wall .grid .card')).toHaveCount(6, { timeout: 5000 });
+  await page.waitForTimeout(900);
+  await shot(page, '7-grid-wall');
+  await page.getByRole('button', { name: /back to the room/i }).click();
+  await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
+});

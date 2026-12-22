@@ -83,3 +83,11 @@ export function wallMount(
   const r = layout.radius - wallSag(layout.radius, halfWidth) - gap;
   return { position: point(a, r, 0), rotationY: -Math.PI / 2 - a };
 }
+
+export const DOOR_WIDTH = 1.3;
+export const DOOR_HEIGHT = 2.5;
+
+/** The exit door sits in the gap between the last work and the title. */
+export function doorAngle(layout: RoomLayout) {
+  return (layout.count + 1.25) * layout.unit;
+}

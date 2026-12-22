@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { EYE, H, type RoomLayout } from '../logic/layout';
 import { useUI } from '../store';
 import { BakedRoom } from './BakedRoom';
+import { ReflectiveFloor } from './ReflectiveFloor';
 import { makeRadialTexture, makeWallTexture } from './textures';
 
 /** All room surfaces live here so a baked model can replace them later. */
@@ -13,13 +14,14 @@ export function RoomSurfaces({ layout }: { layout: RoomLayout }) {
   const t = useMemo(
     () => ({
       wall: makeWallTexture(H, EYE),
-      floor: makeRadialTexture('#6a6663', '#2c2a28', 0.0),
+      floor: makeRadialTexture('#c4bfb7', '#9b968f', 0.0),
       ceiling: makeRadialTexture('#f4f2ec', '#c9c7c0', 0.2),
     }),
     [],
   );
 
   const baked = useUI((u) => u.baked);
+  const floorGeometry = useMemo(() => new THREE.CircleGeometry(R, 96), [R]);
   return (
     <group>
       <Suspense fallback={null}>
@@ -31,17 +33,14 @@ export function RoomSurfaces({ layout }: { layout: RoomLayout }) {
           <cylinderGeometry args={[R, R, H, 128, 1, true]} />
           <meshBasicMaterial map={t.wall} side={THREE.BackSide} />
         </mesh>
-        {/* floor */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[R, 96]} />
-          <meshBasicMaterial map={t.floor} />
-        </mesh>
         {/* ceiling ring with a round skylight */}
         <mesh position={[0, H, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <ringGeometry args={[skyRadius, R, 96]} />
           <meshBasicMaterial map={t.ceiling} />
         </mesh>
       </group>
+      {/* polished ceramic floor (the baked room brings its own) */}
+      {!baked && <ReflectiveFloor geometry={floorGeometry} map={t.floor} />}
       {/* skylight shaft and sky */}
       <mesh position={[0, H + 0.4, 0]}>
         <cylinderGeometry args={[skyRadius, skyRadius, 0.8, 64, 1, true]} />
@@ -52,7 +51,7 @@ export function RoomSurfaces({ layout }: { layout: RoomLayout }) {
         <meshBasicMaterial color="#f6f9fb" fog={false} />
       </mesh>
       {/* round bench */}
-      <group position={[0, 0.225, 0]}>
+      <group position={[0, 0.225, 0]} visible={!baked}>
         <mesh>
           <cylinderGeometry args={[1.6, 1.6, 0.45, 64]} />
           <meshBasicMaterial color="#8f8478" />

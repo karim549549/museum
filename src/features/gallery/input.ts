@@ -2,20 +2,37 @@ import {
   clamp,
   nextStop,
   nearestStop,
+  nearestTurn,
   nearestWork,
   stopAngles,
   swipeRelease,
   swipeTarget,
   wheelToRadians,
 } from './logic/motion';
-import { closeWork, getUI, motion, onPopState, openWork, setUI, stepWork, world } from './store';
+import {
+  closeWork,
+  getUI,
+  motion,
+  onPopState,
+  openWork,
+  setUI,
+  startExit,
+  stepWork,
+  world,
+} from './store';
+
+function facingDoor() {
+  const l = world.layout!;
+  const door = nearestTurn((l.count + 1.25) * l.unit, motion.target);
+  return Math.abs(door - motion.target) < l.unit * 0.5;
+}
 
 const TOP = 76;
 const BOTTOM = 84;
 
 function stops() {
   const l = world.layout!;
-  return stopAngles(l.unit, l.count, window.innerWidth < window.innerHeight);
+  return stopAngles(l.unit, l.count);
 }
 
 function go(dir: 1 | -1) {
@@ -90,7 +107,8 @@ export function attachInput(el: HTMLElement): () => void {
         break;
       case 'Enter':
         if (interactive || open) return;
-        openWork(nearestWork(motion.target + 0.06, world.layout.unit, world.layout.count));
+        if (facingDoor()) startExit();
+        else openWork(nearestWork(motion.target, world.layout.unit, world.layout.count));
         break;
     }
   }) as never);

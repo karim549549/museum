@@ -31,24 +31,22 @@ Once per session (`sessionStorage`). Skip when returning from our own pages, usi
 - Click, key or wheel does not cut it: the clock runs 6x faster.
 `START` is -0.44 rad (portrait -0.36).
 
-## 3. Walking pose
-- Landscape: camera at `point(pos, Rwalk, EYE)`, looking at `point(pos+0.42, R, EYE+0.1)`, FOV 60.
-- Portrait: radius `Rwalk-1`, look ahead 0.34, FOV 88.
+## 3. Walking pose (owner decision, 2026-12-22)
+The visitor stands well back from the wall and faces it head-on, like standing in the middle of a gallery.
+- Distance to the wall: enough to see about 4 works (1.6 on a portrait phone), clamped to 4..1.45R. In small rooms this puts the camera behind the room centre. Never closer than 2.2 to the centre (the bench).
+- Camera at `point(pos, R - d, EYE)`, looking at `point(pos, R, HANG)`. FOV 60 (portrait 75).
+- Walking orbits around the centre.
 
 ## 4. Scroll, keys, swipe
 - Wheel: `target += delta * (0.0108 / R)` radians. Use deltaX if larger; multiply line-mode deltas by 16. No limits, so the room loops both ways.
-- Stops = START, each work (`slotAngle(i+1) - 0.06`).
+- Stops = the title (START = 0), each work centred (`slotAngle(i+1)`), and the exit door.
 - Arrows, PageUp/Down, Space: go to the next or previous stop. Enter: open the centred work.
 - Swipe: lock the axis after 8 px. `target = start - drag * UNIT / (0.6 * max(240, axisLength))`, clamped to ±1.6 UNIT. On release, if moved more than 0.08 UNIT go to the next stop that way, else return.
 
 ## 5. Cursor look (mouse only)
 `mx, my` = pointer from -1 to 1. Ignore the top 76 px and bottom 84 px.
-- Small look: yaw `-clamp(mx, ±0.34) * 0.3`, pitch `-my * 0.1 * (1-|look|)`.
-- Turn to wall: if `-mx > 0.34`, `t = min(1, (-mx-0.34)/0.6)`, wanted look = `-t²(3-2t)`, else 0. `look` damps at rate 3.2.
-- Side pose: face the nearest work (angle `pos+0.06`) head-on, at distance d from the wall so painting plus label fill 86% of the width and the painting at most 62% of the free height (d between 2.4 and 4.6; widen FOV, max 100°, if needed). Blend walking pose to side pose by `|look|`.
-- When `|look| > 0.45`, fade other labels. When `> 0.6`, a click anywhere opens the faced work.
-- Cursor: pointer over a work, zoom-in over the open one.
-- Touch: after 0.55 s still near a work, turn to face it (rate 5.5).
+- Small look only: yaw `-clamp(mx, ±0.34) * 0.3`, pitch `-my * 0.1`. The old turn-to-wall pose is gone: works are already faced head-on.
+- Cursor: pointer over a work or the door, zoom-in over the open one.
 
 ## 6. Click a work (forward)
 A click = pointer moved under 8 px. Find the work with R3F pointer events. Then together:
@@ -77,3 +75,15 @@ Used for internal links only (to `/contact`). Camera moves back 1.6 and up 0.2 w
 
 ## 10. Grid view
 Thumbnail grows into the large view over 0.48 s (`cubic-bezier(.2,.7,.2,1)`), shrinks back on close. Text lines rise 40 ms apart (0.45 s). Next/previous cross-fade 0.3 s.
+
+## 11. Exit door (owner decision, 2026-12-22)
+A door sits in the gap between the last work and the title (`(N + 1.25) * UNIT`), with an EXIT sign. Click it, or press Enter when it is centred:
+- The walk snaps to the door; the camera walks up to it (`R - 1.3` from the centre, looking through it) over 1.5 s with smoothstep.
+- The door leaf swings open (-1.9 rad, smoothstep, 0.25 s to 1.15 s) revealing bright light.
+- A light veil (#f7f5f0) fades in over 0.7 s after 0.95 s; at 1.7 s the grid view opens and the veil fades out over 0.65 s.
+- The grid view is styled as a gallery wall: framed works with soft light pools and label cards. "Back to the room" returns.
+
+## 12. Room surfaces (owner decision, 2026-12-22)
+- Walls: clean, smooth plaster (denoised bake, no grain).
+- Floor: dark polished ceramic tiles with a soft, blurred live reflection, strongest at grazing angles (Fresnel).
+- Ceiling: matte. Each work, the title and the door have a spotlight hanging from a ceiling track, aimed at them, with a faint beam. The baked light pools come from those exact positions.

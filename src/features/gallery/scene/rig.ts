@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { HANG, paintingPlacement } from '../logic/layout';
-import { clamp, damp, lookWanted, nearestWork, smoothstep } from '../logic/motion';
+import { doorAngle, HANG, paintingPlacement } from '../logic/layout';
+import { clamp, damp, nearestTurn, smoothstep } from '../logic/motion';
 import {
   blendPose,
-  facePose,
+  doorPose,
   introFov,
   introPosition,
   introRotationT,
@@ -74,10 +74,10 @@ export function stepRig(
   if (s.frames === 3 && !ui.ready) setUI({ ready: true });
 
   // 1. input -> target is done in input.ts; 2. damp pos
-  const rate = motion.touch ? 6.5 : 4.2;
-  motion.pos = reducedMotion ? motion.target : damp(motion.pos, motion.target, rate, dt);
+  const walkRate = motion.touch ? 6.5 : 4.2;
+  motion.pos = reducedMotion ? motion.target : damp(motion.pos, motion.target, walkRate, dt);
 
-  const walk = walkPose(layout, motion.pos, portrait);
+  const walk = walkPose(layout, motion.pos, aspect);
 
   // ---- intro ----
   if (ui.introActive) {
@@ -95,7 +95,7 @@ export function stepRig(
       const u = clamp((s.introClock - 1.3) / 4.2, 0, 1);
       const to = s.introTo!;
       const fromP = s.introFrom.pose;
-      const toPose = walkPose(layout, motion.pos, portrait);
+      const toPose = walkPose(layout, motion.pos, aspect);
       const pos = introPosition(layout, fromP.pos, toPose.pos, u);
       cam.position.set(...pos);
       quatFor(s, toPose, to.q);
@@ -110,40 +110,21 @@ export function stepRig(
     return;
   }
 
-  // ---- look ----
+  // The visitor faces the works head-on; only a small cursor look remains.
   const open = ui.openIndex;
-  if (motion.mouse && open < 0 && !motion.dragging) motion.lookTarget = lookWanted(motion.mx);
-  else if (motion.touch && open < 0) {
-    s.touchIdle =
-      motion.dragging || Math.abs(motion.target - motion.pos) > 0.02 ? 0 : s.touchIdle + dt;
-    const near = Math.abs(((motion.pos + 0.06) / layout.unit) % 1);
-    const close = Math.min(near, 1 - near) < 0.2 && (motion.pos + 0.06) / layout.unit > 0.5;
-    motion.lookTarget = s.touchIdle > 0.55 && close ? -1 : 0;
-  } else motion.lookTarget = 0;
-  const lookRate = motion.mouse ? 3.2 : 5.5;
-  motion.look = reducedMotion
-    ? motion.lookTarget
-    : damp(motion.look, motion.lookTarget, lookRate, dt);
+  motion.look = 0;
 
   // ---- wanted pose ----
   let pose: Pose;
-  const baseFov = portrait ? 88 : 60;
-  if (open >= 0) {
+  let rate = open >= 0 ? 3.4 : 9;
+  if (motion.exitStart >= 0) {
+    const door = doorPose(layout, nearestTurn(doorAngle(layout), motion.pos));
+    pose = blendPose(walk, door, smoothstep((now - motion.exitStart) / 1.5));
+    rate = 5;
+  } else if (open >= 0) {
     const w = world.works[open];
-    pose = openPose(layout, open, w, w.inset, aspect, portrait ? 60 : 60, 1 - 160 / size.height);
-  } else {
-    pose = walk;
-    const amount = Math.abs(motion.look);
-    if (amount > 0.005) {
-      const idx = nearestWork(motion.pos + 0.06, layout.unit, layout.count);
-      const w = world.works[idx];
-      pose = blendPose(
-        walk,
-        facePose(layout, idx, w, aspect, baseFov, 1 - 160 / size.height),
-        amount,
-      );
-    }
-  }
+    pose = openPose(layout, open, w, w.inset, aspect, 60, 1 - 160 / size.height);
+  } else pose = walk;
 
   // leaving to another page: back 1.6, up 0.2
   let leaveT = 0;
@@ -151,7 +132,7 @@ export function stepRig(
 
   quatFor(s, pose, s.q);
   // small look from the cursor (mouse only, not while open)
-  if (motion.mouse && open < 0) {
+  if (motion.mouse && open < 0 && motion.exitStart < 0) {
     const yaw = -clamp(motion.mx, -0.34, 0.34) * 0.3;
     const pitch = -motion.my * 0.1 * (1 - Math.abs(motion.look));
     s.qa.setFromAxisAngle(UP, yaw);
@@ -171,7 +152,7 @@ export function stepRig(
     cam.quaternion.copy(s.q);
     s.init = true;
   } else {
-    const f = 1 - Math.exp(-(open >= 0 ? 3.4 : 9) * dt);
+    const f = 1 - Math.exp(-rate * dt);
     cam.position.lerp(wanted, f);
     cam.quaternion.slerp(s.q, f);
   }

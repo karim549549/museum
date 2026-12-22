@@ -1,6 +1,7 @@
 export const TAU = Math.PI * 2;
-export const START = -0.44;
-export const START_PORTRAIT = -0.36;
+/** The walk starts facing the title (slot 0). */
+export const START = 0;
+export const START_PORTRAIT = 0;
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -21,10 +22,11 @@ export function wheelToRadians(deltaY: number, deltaX: number, deltaMode: number
   return d * (0.0108 / radius);
 }
 
-/** Stop angles inside one turn: the start and each work (slot angle - 0.06). */
-export function stopAngles(unit: number, count: number, portrait = false) {
-  const stops = [portrait ? START_PORTRAIT : START];
-  for (let i = 0; i < count; i++) stops.push((i + 1) * unit - 0.06);
+/** Stop angles inside one turn: the title, each work (centred on screen) and the exit door. */
+export function stopAngles(unit: number, count: number) {
+  const stops = [START];
+  for (let i = 0; i < count; i++) stops.push((i + 1) * unit);
+  stops.push((count + 1.25) * unit);
   return stops;
 }
 
