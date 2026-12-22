@@ -180,7 +180,7 @@ def strip_mat():
     m, nt, out = mat_nodes("StripBake")
     e = nt.nodes.new("ShaderNodeEmission")
     e.inputs["Color"].default_value = (1.0, 0.82, 0.55, 1)
-    e.inputs["Strength"].default_value = 6.0
+    e.inputs["Strength"].default_value = 3.6
     nt.links.new(e.outputs[0], out.inputs["Surface"])
     return m
 
@@ -236,7 +236,7 @@ for i, w in enumerate(works):
     occluders.append(b)
 
 def _p(flag, d): return float(argv[argv.index(flag) + 1]) if flag in argv else d
-SKY_P, FILL_P, SPOT_P, DOOR_P = _p("--sky", 900), _p("--fill", 300), _p("--spot", 450), _p("--door", 120)
+SKY_P, FILL_P, SPOT_P, DOOR_P = _p("--sky", 1300), _p("--fill", 500), _p("--spot", 450), _p("--door", 120)
 
 def add_light(name, kind, loc, target, power, color, size=1.0, shape="DISK"):
     ld = bpy.data.lights.new(name, kind)
@@ -245,8 +245,8 @@ def add_light(name, kind, loc, target, power, color, size=1.0, shape="DISK"):
     if kind == "AREA":
         ld.shape = shape; ld.size = size
     elif kind == "SPOT":
-        ld.spot_size = math.radians(28 if name == "Spot" else 70); ld.spot_blend = 0.35
-        ld.shadow_soft_size = 0.05
+        ld.spot_size = math.radians(58 if name == "Spot" else 70); ld.spot_blend = 1.0 if name == "Spot" else 0.35
+        ld.shadow_soft_size = 0.2 if name == "Spot" else 0.05
     ob = bpy.data.objects.new(name, ld)
     scene.collection.objects.link(ob)
     ob.location = loc
