@@ -12,7 +12,7 @@
 
 ## Lifecycle
 - Follow `docs/WORKFLOW.md`: spec, approval, plan, tasks, code. Never skip to code.
-- One prompt per branch. Never push to `main`.
+- Work and push directly on `main` (owner decision, no branches or PRs).
 - Write tests first for pure logic.
 - Do not weaken a test, lint rule or hook to make it pass. Ask instead.
 
