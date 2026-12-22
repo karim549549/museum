@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import {
+  EYE,
+  H,
+  HANG,
+  paintingSize,
+  point,
+  roomLayout,
+  slotAngle,
+} from './layout';
+
+describe('roomLayout', () => {
+  it.each([4, 8, 40])('computes constants for %i works', (n) => {
+    const l = roomLayout(n);
+    expect(l.units).toBe(n + 2.5);
+    expect(l.unit).toBeCloseTo((2 * Math.PI) / (n + 2.5));
+    expect(l.radius).toBeCloseTo(Math.max(11, ((n + 2.5) * 4.3) / (2 * Math.PI)));
+    expect(l.walkRadius).toBeCloseTo(0.77 * l.radius);
+    expect(l.skyRadius).toBeCloseTo(0.28 * l.radius);
+  });
+
+  it('uses the minimum radius for small rooms and grows for big ones', () => {
+    expect(roomLayout(4).radius).toBe(11);
+    expect(roomLayout(40).radius).toBeGreaterThan(11);
+  });
+
+  it('keeps neighbouring slots at least 4.3 wall units apart on the wall', () => {
+    for (const n of [4, 8, 40]) {
+      const l = roomLayout(n);
+      expect(l.unit * l.radius).toBeGreaterThanOrEqual(4.3 - 1e-9);
+    }
+  });
+});
+
+describe('slotAngle', () => {
+  it('puts the title in slot 0 and work i in slot i+1', () => {
+    const l = roomLayout(8);
+    expect(slotAngle(l, 0)).toBe(0);
+    expect(slotAngle(l, 1)).toBeCloseTo(l.unit);
+    expect(slotAngle(l, 8)).toBeCloseTo(8 * l.unit);
+  });
+});
+
+describe('point', () => {
+  it('converts angle, radius and height to x, y, z', () => {
+    const p = point(Math.PI / 2, 10, 3);
+    expect(p.x).toBeCloseTo(0);
+    expect(p.y).toBe(3);
+    expect(p.z).toBeCloseTo(10);
+  });
+});
+
+describe('paintingSize', () => {
+  it('uses 1.9 high for portrait', () => {
+    const s = paintingSize(1200, 1600);
+    expect(s.height).toBe(1.9);
+    expect(s.width).toBeCloseTo(1.9 * 0.75);
+  });
+
+  it('caps landscape height at 1.72 and width stays within bounds', () => {
+    const s = paintingSize(1600, 1200);
+    expect(s.height).toBeCloseTo(Math.min(1.72, 2.15 / (4 / 3)));
+    expect(s.width).toBeCloseTo(s.height * (4 / 3));
+  });
+
+  it('shrinks very wide covers so width is capped at 2.15', () => {
+    const s = paintingSize(3000, 1000);
+    expect(s.width).toBeCloseTo(2.15);
+  });
+
+  it('treats a square as landscape (aspect 1 is not < 1)', () => {
+    expect(paintingSize(1400, 1400).height).toBeCloseTo(1.72);
+  });
+});
+
+describe('constants', () => {
+  it('matches ARCHITECTURE', () => {
+    expect(H).toBe(5.6);
+    expect(EYE).toBe(1.6);
+    expect(HANG).toBe(1.68);
+  });
+});
