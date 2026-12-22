@@ -30,7 +30,7 @@ os.makedirs(os.path.dirname(OUT), exist_ok=True)
 N = len(works)
 UNITS = N + 2.5
 UNIT = 2 * math.pi / UNITS
-R = max(11.0, UNITS * 4.3 / (2 * math.pi))
+R = max(8.5, UNITS * 4.3 / (2 * math.pi))
 H, HANG = 5.6, 1.68
 SKY_R = 0.28 * R
 
@@ -209,10 +209,10 @@ def tile_floor():
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return m
 
-plaster = lambda n: principled(n, (0.86, 0.85, 0.82), 0.9)
+plaster = lambda n: principled(n, (0.93, 0.91, 0.875), 0.9)
 assign(wallA, plaster("PlasterA")); assign(wallB, plaster("PlasterB"))
-assign(floor, tile_floor())
-assign(ceil_, principled("Ceil", (0.92, 0.92, 0.92), 1.0, spec=0.0))
+assign(floor, principled("Concrete", (0.024, 0.023, 0.022), 1.0, spec=0.0))
+assign(ceil_, principled("Ceil", (0.96, 0.96, 0.95), 1.0, spec=0.0))
 assign(bench, fabric())
 assign(strip, strip_mat())
 
@@ -236,7 +236,7 @@ for i, w in enumerate(works):
     occluders.append(b)
 
 def _p(flag, d): return float(argv[argv.index(flag) + 1]) if flag in argv else d
-SKY_P, FILL_P, SPOT_P, DOOR_P = _p("--sky", 250), _p("--fill", 40), _p("--spot", 350), _p("--door", 120)
+SKY_P, FILL_P, SPOT_P, DOOR_P = _p("--sky", 900), _p("--fill", 300), _p("--spot", 450), _p("--door", 120)
 
 def add_light(name, kind, loc, target, power, color, size=1.0, shape="DISK"):
     ld = bpy.data.lights.new(name, kind)
