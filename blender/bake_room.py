@@ -28,11 +28,12 @@ os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
 # layout maths (docs/ARCHITECTURE.md)
 N = len(works)
-UNITS = N + 2.5
+FULL_WALL = round(2 * math.pi * 18.0 / 4.27 - 2.5)
+HANGS = N if N >= FULL_WALL else N * max(1, round(FULL_WALL / N))
+UNITS = HANGS + 2.5
 SPACING = 4.27
 R = max(18.0, UNITS * SPACING / (2 * math.pi))
-LOOPS = UNITS * SPACING >= 2 * math.pi * 18.0
-UNIT = 2 * math.pi / UNITS if LOOPS else SPACING / R
+UNIT = 2 * math.pi / UNITS
 H, HANG = 5.6, 1.68
 SKY_R = 0.28 * R
 
@@ -220,8 +221,9 @@ assign(strip, strip_mat())
 
 # painting occluders (never exported) so they cast shadows
 occluders = []
-slots = [(i + 1) * UNIT for i in range(N)]
-for i, w in enumerate(works):
+slots = [(i + 1) * UNIT for i in range(HANGS)]
+for i in range(HANGS):
+    w = works[i % N]
     asp = w["w"] / w["h"]
     ph = 1.9 if asp < 1 else min(1.72, 2.15 / asp)
     pw = ph * asp
@@ -262,7 +264,7 @@ add_light("Fill", "AREA", (0, 0, H - 0.4), (0, 0, 0), FILL_P, (1.0, 0.93, 0.82),
 SPOT_OFF = (H - 0.35 - HANG) * math.tan(math.radians(30))
 for s_ in [0.0] + slots:
     add_light("Spot", "SPOT", bpos(s_, R - SPOT_OFF, 5.25), bpos(s_, R, HANG), SPOT_P, (1.0, 0.76, 0.5))
-doorA = (N + 1.25) * UNIT
+doorA = (HANGS + 1.25) * UNIT
 add_light("Door", "SPOT", bpos(doorA, R - SPOT_OFF, 5.25), bpos(doorA, R, 1.5), SPOT_P, (1.0, 0.76, 0.5))
 
 # cove: one-sided emissive ring under the ceiling, normals toward the wall (not exported)
@@ -312,7 +314,7 @@ def sample(a, y):
     x = int(u * (w - 1)); yy = int(y / H * (h - 1)); r = max(1, int(w * 0.001))
     return float(g[max(0, yy - 4):yy + 5, max(0, x - r):x + r + 1].mean())
 amb, pool = [], []
-for k in range(N + 1):
+for k in range(HANGS + 1):
     a = k * UNIT
     pool.append(max(sample(a, y) for y in (2.4, 2.6, 2.8, 3.0)))
     amb.append(sample(a + UNIT / 2, 1.68))
