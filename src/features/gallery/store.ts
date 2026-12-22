@@ -19,6 +19,7 @@ export const motion = {
   spotEl: null as HTMLElement | null,
   mapDot: null as SVGElement | null,
   userInput: false,
+  loadProgress: 0,
 };
 
 export interface WorldWork {

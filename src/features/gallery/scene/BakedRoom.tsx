@@ -32,7 +32,7 @@ function soften(tex: THREE.Texture | null, px: number) {
 }
 
 /** Room with lighting pre-rendered in Blender. Each surface shows its baked image, unlit. */
-export function BakedRoom({ url }: { url: string }) {
+export function BakedRoom({ url, radius }: { url: string; radius: number }) {
   const gltf = useLoader(GLTFLoader, url);
   const scene = useMemo(() => {
     const root = gltf.scene.clone(true);
@@ -48,13 +48,17 @@ export function BakedRoom({ url }: { url: string }) {
       o.material = new THREE.MeshBasicMaterial({ map, color: map ? '#ffffff' : '#dddddd' });
     });
     drop.forEach((o) => o.parent?.remove(o));
-    return root;
-  }, [gltf]);
+    // only use the bake if it was made for this room size (re-bake after adding or removing works)
+    const box = new THREE.Box3().setFromObject(root);
+    const bakedRadius = Math.max(box.max.x, -box.min.x, box.max.z, -box.min.z);
+    return Math.abs(bakedRadius - radius) / radius < 0.03 ? root : null;
+  }, [gltf, radius]);
 
   useEffect(() => {
+    if (!scene) return;
     setUI({ baked: true });
     return () => setUI({ baked: false });
-  }, []);
+  }, [scene]);
 
-  return <primitive object={scene} />;
+  return scene ? <primitive object={scene} /> : null;
 }

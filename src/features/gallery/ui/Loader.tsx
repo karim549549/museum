@@ -1,32 +1,23 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import * as THREE from 'three';
-import { useUI } from '../store';
+import { useEffect, useState } from 'react';
+import { motion, useUI } from '../store';
 
 export function Loader({ title }: { title: string }) {
   const ready = useUI((s) => s.ready);
   const [progress, setProgress] = useState(0);
   const [timedOut, setTimedOut] = useState(false);
   const [done, setDone] = useState(false);
-  const real = useRef(0);
 
   useEffect(() => {
     const started = performance.now();
-    const m = THREE.DefaultLoadingManager;
-    const prev = m.onProgress;
-    m.onProgress = (url, loaded, total) => {
-      real.current = total ? loaded / total : 0;
-      prev?.(url, loaded, total);
-    };
     const tick = setInterval(() => {
       const t = (performance.now() - started) / 1000;
       const creep = Math.min(0.4, (t / 15) * 0.4);
-      setProgress((p) => Math.max(p, creep, real.current));
+      setProgress((p) => Math.max(p, creep, motion.loadProgress));
     }, 120);
     const timeout = setTimeout(() => setTimedOut(true), 9000);
     return () => {
-      m.onProgress = prev;
       clearInterval(tick);
       clearTimeout(timeout);
     };

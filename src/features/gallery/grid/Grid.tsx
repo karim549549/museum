@@ -8,10 +8,22 @@ export function thumbOf(image: string) {
   return image.replace('.webp', '-480.webp');
 }
 
-export function Grid({ works }: { works: Work[] }) {
+export function Grid({
+  works,
+  title,
+  subtitle,
+}: {
+  works: Work[];
+  title: string;
+  subtitle: string;
+}) {
   const [open, setOpen] = useState(-1);
   return (
     <section className="grid-view" aria-label="Catalogs">
+      <div className="grid-view__intro">
+        <h1>{title}</h1>
+        <p>{subtitle}</p>
+      </div>
       <ul className="grid">
         {works.map((w, i) => (
           <li key={w.slug} className="card" style={{ ['--i' as string]: i }}>

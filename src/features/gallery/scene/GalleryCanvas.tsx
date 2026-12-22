@@ -30,8 +30,13 @@ export default function GalleryCanvas({ content }: { content: Content }) {
   useEffect(() => {
     const el = document.getElementById('gallery-canvas')!;
     const detach = attachInput(el);
+    const manager = THREE.DefaultLoadingManager;
+    manager.onProgress = (_url, loaded, total) => {
+      motion.loadProgress = total ? loaded / total : 0;
+    };
     return () => {
       detach();
+      manager.onProgress = () => {};
       document.body.style.cursor = '';
     };
   }, []);

@@ -44,8 +44,8 @@ export function makeRadialTexture(inner: string, outer: string, innerStop = 0) {
 export function makePoolTexture() {
   const { c, g } = canvas(256, 256);
   const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-  grad.addColorStop(0, 'rgba(255,236,200,0.85)');
-  grad.addColorStop(0.5, 'rgba(255,230,190,0.3)');
+  grad.addColorStop(0, 'rgba(255,236,200,0.42)');
+  grad.addColorStop(0.5, 'rgba(255,230,190,0.16)');
   grad.addColorStop(1, 'rgba(255,230,190,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 256, 256);

@@ -86,7 +86,28 @@ export function GalleryScreen({ content }: { content: Content }) {
   const showRoom = mode === 'room';
   return (
     <main className={`gallery ${leaving ? 'is-leaving' : ''}`}>
-      {showRoom ? <GalleryCanvas content={content} /> : <Grid works={content.works} />}
+      <Header
+        title={content.title}
+        overlay={showRoom}
+        hidden={showRoom && !introDone}
+        actions={
+          <>
+            {mode !== 'pending' && (
+              <button className="btn btn--ghost" onClick={toggle}>
+                {showRoom ? 'Grid' : '3D room'}
+              </button>
+            )}
+            <a className="btn btn--ghost" href="/contact" onClick={goContact}>
+              Contact
+            </a>
+          </>
+        }
+      />
+      {showRoom ? (
+        <GalleryCanvas content={content} />
+      ) : (
+        <Grid works={content.works} title={content.title} subtitle={content.subtitle} />
+      )}
       {showRoom && (
         <>
           <Spotlight />
@@ -96,23 +117,7 @@ export function GalleryScreen({ content }: { content: Content }) {
           <RotateHint />
         </>
       )}
-      <Header
-        title={content.title}
-        overlay={showRoom}
-        hidden={showRoom && !introDone}
-        actions={
-          <>
-            {mode !== 'pending' && (
-              <button className="btn btn--ghost" onClick={toggle}>
-                {showRoom ? 'Grid view' : '3D room'}
-              </button>
-            )}
-            <a className="btn btn--ghost" href="/contact" onClick={goContact}>
-              Contact
-            </a>
-          </>
-        }
-      />
+
       {mode !== 'grid' && <Loader title={content.title} />}
       <noscript>
         <style>{'.loader{display:none!important}'}</style>

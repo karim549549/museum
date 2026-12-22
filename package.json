@@ -12,7 +12,8 @@
     "format:check": "prettier --check .",
     "verify": "npm run typecheck && npm run lint && npm test && npm run build",
     "test": "vitest run",
-    "covers": "node scripts/make-covers.mjs"
+    "covers": "node scripts/make-covers.mjs",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",
@@ -22,6 +23,7 @@
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",

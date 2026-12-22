@@ -23,7 +23,7 @@ export function RoomSurfaces({ layout }: { layout: RoomLayout }) {
   return (
     <group>
       <Suspense fallback={null}>
-        <BakedRoom url="/room/room.glb" />
+        <BakedRoom url="/room/room.glb" radius={R} />
       </Suspense>
       <group visible={!baked}>
         {/* wall, seen from inside */}

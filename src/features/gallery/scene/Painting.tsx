@@ -1,7 +1,7 @@
 'use client';
 
-import { useLoader } from '@react-three/fiber';
-import { useEffect, useMemo, useState } from 'react';
+import { useFrame, useLoader } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { Work } from '@/shared/content';
 import {
@@ -15,6 +15,7 @@ import {
 } from '../logic/layout';
 import { closeWork, getUI, openWork, useUI } from '../store';
 import { makePoolTexture, makeShadowTexture } from './textures';
+import { isNear } from './labelFade';
 import { WallDecal } from './WallDecal';
 import { WallLabel } from './WallLabel';
 
@@ -41,7 +42,15 @@ export function Painting({
   const { width, height } = paintingSize(work.w, work.h);
   const place = paintingPlacement(layout, index, width);
   const map = prepare(useLoader(THREE.TextureLoader, thumb(work.image)));
-  const near = useUI((u) => u.openIndex === index);
+  const [near, setNear] = useState(false);
+  const asked = useRef(false);
+  // flip state once when the camera first comes close (not every frame)
+  useFrame(() => {
+    if (!asked.current && isNear(index)) {
+      asked.current = true;
+      setNear(true);
+    }
+  });
   const baked = useUI((u) => u.baked);
   const [hi, setHi] = useState<THREE.Texture | null>(null);
   useEffect(() => {
@@ -110,6 +119,7 @@ export function Painting({
           line2={`Catalog ${String(index + 1).padStart(2, '0')}`}
           x={0}
           y={HANG - height / 2 + LABEL_WIDTH / 4}
+          index={index}
         />
       </group>
     </>
