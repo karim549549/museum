@@ -1,0 +1,89 @@
+{
+  "skills": {
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "r3f-animation": {
+      "commit": "4a11805f097396fb0b893172efd1e359e8051f92",
+      "computedHash": "94d6848f17e259f50a3b7cc3d31a7e73bd351ebbfb7c0e044f62b0201677cd93",
+      "skillPath": "skills/r3f-animation/SKILL.md",
+      "source": "EnzeD/r3f-skills",
+      "sourceType": "github"
+    },
+    "r3f-fundamentals": {
+      "commit": "4a11805f097396fb0b893172efd1e359e8051f92",
+      "computedHash": "a215fdf94bc96bf7e888b817e4ae494db318f3aca0d5266b11ca62c2d870e9d7",
+      "skillPath": "skills/r3f-fundamentals/SKILL.md",
+      "source": "EnzeD/r3f-skills",
+      "sourceType": "github"
+    },
+    "r3f-geometry": {
+      "commit": "4a11805f097396fb0b893172efd1e359e8051f92",
+      "computedHash": "7795c2fbcb15f558323a64ea936173a7e88208c35aebd8f5b8a64009e38aaf0b",
+      "skillPath": "skills/r3f-geometry/SKILL.md",
+      "source": "EnzeD/r3f-skills",
+      "sourceType": "github"
+    },
+    "r3f-interaction": {
+      "commit": "4a11805f097396fb0b893172efd1e359e8051f92",
+      "computedHash": "8c4aad22f5f365ab44438a27bc9e905ca5acc55bfcb9371398b0b1aee53b47c0",
+      "skillPath": "skills/r3f-interaction/SKILL.md",
+      "source": "EnzeD/r3f-skills",
+      "sourceType": "github"
+    },
+    "r3f-loaders": {
+      "commit": "4a11805f097396fb0b893172efd1e359e8051f92",
+      "computedHash": "2d94888b98210043c2bc259f4ae1e77bc637eae3910b9bd0a61b54c5c84040cf",
+      "skillPath": "skills/r3f-loaders/SKILL.md",
+      "source": "EnzeD/r3f-skills",
+      "sourceType": "github"
+    },
+    "r3f-shaders": {
+      "commit": "4a11805f097396fb0b893172efd1e359e8051f92",
+      "computedHash": "8d1860598cbc7e174eab02d9a56d2abcf07230f610f2f7cba737faf4f73c8e43",
+      "skillPath": "skills/r3f-shaders/SKILL.md",
+      "source": "EnzeD/r3f-skills",
+      "sourceType": "github"
+    },
+    "r3f-textures": {
+      "commit": "4a11805f097396fb0b893172efd1e359e8051f92",
+      "computedHash": "99d4209ed16218309813637ac8732741dd7f11f1ca94a730e174be5d6d974e92",
+      "skillPath": "skills/r3f-textures/SKILL.md",
+      "source": "EnzeD/r3f-skills",
+      "sourceType": "github"
+    },
+    "vercel-composition-patterns": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "b65525acaa709f7565aefd21d5def822cb4169cb1e78cd0e4fef630f084ff088",
+      "skillPath": "skills/composition-patterns/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "webapp-testing": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "48cd9a742a59250edec6db89cf081ef5465f365e2133f6d6c5e29c380b754b7d",
+      "skillPath": "skills/webapp-testing/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
