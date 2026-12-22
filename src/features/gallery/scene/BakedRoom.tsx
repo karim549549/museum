@@ -59,7 +59,17 @@ export function BakedRoom({ url, radius }: { url: string; radius: number }) {
         drop.push(o);
         return;
       }
-      o.material = new THREE.MeshBasicMaterial({ map, color: map ? '#ffffff' : '#dddddd' });
+      const lift = o.name.startsWith('Wall')
+        ? 1
+        : o.name === 'Ceiling'
+          ? 1.25
+          : o.name === 'Strip'
+            ? 0.9
+            : 1;
+      o.material = new THREE.MeshBasicMaterial({
+        map,
+        color: new THREE.Color(lift, lift, lift * 0.97),
+      });
     });
     drop.forEach((o) => o.parent?.remove(o));
     // only use the bake if it was made for this room size (re-bake after adding or removing works)

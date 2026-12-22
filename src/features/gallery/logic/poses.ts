@@ -16,24 +16,44 @@ const lerp3 = (a: V3, b: V3, t: number): V3 => [
 ];
 
 /**
- * Where the visitor stands: well back from the wall (behind the room centre in small rooms),
- * facing the wall, far enough to see about four works (1.6 on a portrait phone).
+ * Where the visitor walks: about 4 m from the wall (5 on a portrait phone), looking ahead along the
+ * curving wall, so the nearest work is large on the left and the next ones recede to the right.
  */
 export function walkDistance(layout: RoomLayout, aspect: number) {
   const portrait = aspect < 1;
-  const fov = portrait ? 75 : 60;
-  const hHalf = Math.atan(Math.tan((fov * Math.PI) / 360) * aspect);
-  const slotArc = layout.unit * layout.radius;
-  const want = ((portrait ? 1.6 : 4) * slotArc) / (2 * Math.tan(hHalf));
-  const d = clamp(want, 4, 1.45 * layout.radius);
-  let r = layout.radius - d;
-  if (Math.abs(r) < 2.2) r = r >= 0 ? 2.2 : -2.2; // keep clear of the bench
-  return { r, fov };
+  const d = clamp(0.23 * layout.radius, 3.6, 4.4) + (portrait ? 1 : 0);
+  const r = Math.max(2.2, layout.radius - d);
+  return { r, fov: portrait ? 88 : 60 };
 }
 
+/**
+ * The visitor stands 2.5 m back along the wall from the work at this stop and looks ahead along the
+ * curve, turned so that work sits about 25° left of centre (12° on a portrait phone) and the next
+ * works recede to the right, like a walk through a real gallery.
+ */
 export function walkPose(layout: RoomLayout, pos: number, aspect: number): Pose {
   const { r, fov } = walkDistance(layout, aspect);
-  return { pos: v(point(pos, r, EYE)), look: v(point(pos, layout.radius, HANG)), fov };
+  const camA = pos - 2.5 / layout.radius;
+  const cam = point(camA, r, EYE);
+  const work = point(pos + 0.06, layout.radius, EYE);
+  const dx = work.x - cam.x;
+  const dz = work.z - cam.z;
+  const t = ((aspect < 1 ? 12 : 25) * Math.PI) / 180;
+  // rotate the direction to the work by t towards the walking direction (increasing angle)
+  const tangent = { x: -Math.sin(camA), z: Math.cos(camA) };
+  let best = { x: dx, z: dz };
+  let bestDot = -Infinity;
+  for (const sign of [1, -1]) {
+    const c = Math.cos(sign * t);
+    const sn = Math.sin(sign * t);
+    const d = { x: dx * c - dz * sn, z: dx * sn + dz * c };
+    const dot = d.x * tangent.x + d.z * tangent.z;
+    if (dot > bestDot) {
+      bestDot = dot;
+      best = d;
+    }
+  }
+  return { pos: v(cam), look: [cam.x + best.x, EYE + 0.08, cam.z + best.z], fov };
 }
 
 /** Walking up to the exit door and looking through it. */

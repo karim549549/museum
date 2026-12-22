@@ -12,7 +12,7 @@ const CeramicShader = {
     tDiffuse: { value: null as THREE.Texture | null },
     textureMatrix: { value: new THREE.Matrix4() },
     map: { value: null as THREE.Texture | null },
-    strength: { value: 0.85 },
+    strength: { value: 0.55 },
     blur: { value: 0.0026 },
   },
   vertexShader: /* glsl */ `
@@ -44,14 +44,14 @@ const CeramicShader = {
         for (int y = -3; y <= 3; y++) {
           vec2 o = vec2(float(x), float(y));
           float w = exp(-dot(o, o) / 6.0);
-          refl += texture2D(tDiffuse, uv + o * blur).rgb * w;
+          refl += texture2D(tDiffuse, uv + o * vec2(blur, blur * 4.0)).rgb * w;
           total += w;
         }
       }
       refl /= total;
       // dark polished ceramic: darkened tiles, reflection strongest at grazing angles (Fresnel)
       vec3 V = normalize(cameraPosition - vWorld);
-      float fresnel = 0.05 + 0.95 * pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0);
+      float fresnel = 0.12 + 0.88 * pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0);
       gl_FragColor = vec4(base + refl * strength * fresnel, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -76,7 +76,7 @@ export function ReflectiveFloor({
       textureHeight: 1024,
       clipBias: 0.003,
       // Reflector writes this into the colour uniform: it darkens the tiles to near-black ceramic
-      color: new THREE.Color(0.09, 0.09, 0.095),
+      color: new THREE.Color(0.85, 0.85, 0.87),
       shader: CeramicShader,
     });
     r.rotation.x = -Math.PI / 2;

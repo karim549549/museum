@@ -11,10 +11,13 @@ export interface RoomLayout {
   skyRadius: number;
 }
 
+/** Smallest room radius. Keeps few works close together on the wall, like the reference gallery. */
+export const MIN_RADIUS = 8.5;
+
 export function roomLayout(count: number): RoomLayout {
   const units = count + 2.5;
   const unit = (2 * Math.PI) / units;
-  const radius = Math.max(11, (units * 4.3) / (2 * Math.PI));
+  const radius = Math.max(MIN_RADIUS, (units * 4.3) / (2 * Math.PI));
   return {
     count,
     units,

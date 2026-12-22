@@ -12,7 +12,7 @@ import {
   wheelToRadians,
 } from './motion';
 import { introPosition, walkDistance, walkPose, openPose, facePose } from './poses';
-import { paintingSize, roomLayout } from './layout';
+import { paintingSize, point, roomLayout } from './layout';
 
 describe('damp', () => {
   it('approaches the target without overshoot', () => {
@@ -44,7 +44,7 @@ describe('wheel', () => {
 describe('stops', () => {
   const l = roomLayout(6);
   const stops = stopAngles(l.unit, 6);
-  it('has the title, one per work and the door', () => expect(stops).toHaveLength(8));
+  it('has the start, one per work and the door', () => expect(stops).toHaveLength(8));
   it('steps forward, loops past the end and goes back', () => {
     const a = nextStop(stops[0], 1, stops);
     expect(a).toBeCloseTo(stops[1]);
@@ -86,30 +86,28 @@ describe('nearestWork', () => {
 
 describe('poses', () => {
   const l = roomLayout(6);
-  it('walking pose stands well back from the wall and faces it', () => {
+  it('walks about 4 m from the wall at eye height, looking ahead along it', () => {
     const p = walkPose(l, 0.3, 16 / 9);
     expect(p.pos[1]).toBe(1.6);
     expect(p.fov).toBe(60);
-    const toWall = Math.hypot(p.look[0] - p.pos[0], p.look[2] - p.pos[2]);
-    expect(toWall).toBeGreaterThan(8);
-    expect(walkPose(l, 0.3, 0.5).fov).toBe(75);
+    const d = l.radius - Math.hypot(p.pos[0], p.pos[2]);
+    // the work at this stop sits left of centre, well inside the view
+    const w = point(0.36, l.radius, 1.6);
+    const toW = Math.atan2(w.z - p.pos[2], w.x - p.pos[0]);
+    const toL = Math.atan2(p.look[2] - p.pos[2], p.look[0] - p.pos[0]);
+    const off = Math.abs(Math.atan2(Math.sin(toW - toL), Math.cos(toW - toL))) * (180 / Math.PI);
+    expect(off).toBeCloseTo(25, 0);
+    expect(d).toBeGreaterThanOrEqual(3.6 - 1e-9);
+    expect(d).toBeLessThanOrEqual(4.4);
+    expect(walkPose(l, 0.3, 0.5).fov).toBe(88);
   });
   it.each([4, 8, 40])('keeps the camera off the bench and inside the room (%i works)', (n) => {
     const room = roomLayout(n);
     for (const aspect of [0.46, 1, 16 / 9, 2.2]) {
       const { r } = walkDistance(room, aspect);
-      expect(Math.abs(r)).toBeGreaterThanOrEqual(2.2);
-      expect(Math.abs(r)).toBeLessThan(room.radius - 1);
+      expect(r).toBeGreaterThanOrEqual(2.2);
+      expect(r).toBeLessThan(room.radius - 3);
     }
-  });
-  it('sees about four works on a wide screen in a big room', () => {
-    const room = roomLayout(40);
-    const { r } = walkDistance(room, 16 / 9);
-    const d = room.radius - r;
-    const visible =
-      (2 * d * Math.tan(Math.atan(Math.tan(Math.PI / 6) * (16 / 9)))) / (room.unit * room.radius);
-    expect(visible).toBeGreaterThan(3.5);
-    expect(visible).toBeLessThan(4.5);
   });
   it('intro bezier starts and ends exactly on its endpoints', () => {
     const a: [number, number, number] = [1, 2, 3];

@@ -11,6 +11,7 @@ import {
   slotAngle,
   slotExtent,
   wallMount,
+  MIN_RADIUS,
   doorAngle,
   DOOR_WIDTH,
 } from './layout';
@@ -20,14 +21,14 @@ describe('roomLayout', () => {
     const l = roomLayout(n);
     expect(l.units).toBe(n + 2.5);
     expect(l.unit).toBeCloseTo((2 * Math.PI) / (n + 2.5));
-    expect(l.radius).toBeCloseTo(Math.max(11, ((n + 2.5) * 4.3) / (2 * Math.PI)));
+    expect(l.radius).toBeCloseTo(Math.max(MIN_RADIUS, ((n + 2.5) * 4.3) / (2 * Math.PI)));
     expect(l.walkRadius).toBeCloseTo(0.77 * l.radius);
     expect(l.skyRadius).toBeCloseTo(0.28 * l.radius);
   });
 
   it('uses the minimum radius for small rooms and grows for big ones', () => {
-    expect(roomLayout(4).radius).toBe(11);
-    expect(roomLayout(40).radius).toBeGreaterThan(11);
+    expect(roomLayout(4).radius).toBe(MIN_RADIUS);
+    expect(roomLayout(40).radius).toBeGreaterThan(MIN_RADIUS);
   });
 
   it('keeps neighbouring slots at least 4.3 wall units apart on the wall', () => {

@@ -14,7 +14,7 @@ export function RoomSurfaces({ layout }: { layout: RoomLayout }) {
   const t = useMemo(
     () => ({
       wall: makeWallTexture(H, EYE),
-      floor: makeRadialTexture('#c4bfb7', '#9b968f', 0.0),
+      floor: makeRadialTexture('#2f2e2c', '#242322', 0.0),
       ceiling: makeRadialTexture('#f4f2ec', '#c9c7c0', 0.2),
     }),
     [],
@@ -65,7 +65,7 @@ export function RoomSurfaces({ layout }: { layout: RoomLayout }) {
         {/* warm light strip where wall meets floor */}
         <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[R - 0.14, R - 0.02, 128]} />
-          <meshBasicMaterial color="#ffdca8" fog={false} />
+          <meshBasicMaterial color="#f1dcc0" fog={false} />
         </mesh>
       </group>
     </group>

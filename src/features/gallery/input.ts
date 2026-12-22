@@ -23,8 +23,8 @@ import {
 
 function facingDoor() {
   const l = world.layout!;
-  const door = nearestTurn((l.count + 1.25) * l.unit, motion.target);
-  return Math.abs(door - motion.target) < l.unit * 0.5;
+  const door = nearestTurn((l.count + 1.25) * l.unit, motion.target + 0.06);
+  return Math.abs(door - motion.target - 0.06) < l.unit * 0.5;
 }
 
 const TOP = 76;
@@ -32,7 +32,7 @@ const BOTTOM = 84;
 
 function stops() {
   const l = world.layout!;
-  return stopAngles(l.unit, l.count);
+  return stopAngles(l.unit, l.count, window.innerWidth < window.innerHeight);
 }
 
 function go(dir: 1 | -1) {
@@ -108,7 +108,7 @@ export function attachInput(el: HTMLElement): () => void {
       case 'Enter':
         if (interactive || open) return;
         if (facingDoor()) startExit();
-        else openWork(nearestWork(motion.target, world.layout.unit, world.layout.count));
+        else openWork(nearestWork(motion.target + 0.06, world.layout.unit, world.layout.count));
         break;
     }
   }) as never);
