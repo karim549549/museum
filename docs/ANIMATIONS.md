@@ -31,14 +31,15 @@ Once per session (`sessionStorage`). Skip when returning from our own pages, usi
 - Click, key or wheel does not cut it: the clock runs 6x faster.
 `START` is -0.44 rad (portrait -0.36).
 
-## 3. Walking pose (owner decision, 2026-12-22: match the reference gallery angle)
-The visitor walks along the wall and looks ahead along the curve: the work at the stop is large on the left, the next works recede to the right, the dark floor fills the lower third.
-- Distance to the wall: `d = clamp(0.23R, 3.6, 4.4)`, plus 1 on a portrait phone. Never closer than 2.2 to the centre (the bench).
-- Camera at `point(pos - 2.5/R, R - d, EYE)`. It looks at the work at the stop (`pos + 0.06`) turned 25° towards the walking direction (12° on a portrait phone), so that work sits 25° left of centre. Look height EYE + 0.08.
-- FOV 60 (portrait 88). Smallest room radius 8.5.
+## 3. Walking pose (owner decision, 2026-12-22: measured in the reference gallery)
+Measured from the reference with Playwright (camera and object matrices): room radius 18 m, works 4.27 m apart at 1.68 m, 60° vertical lens, camera 4.1 m off the wall at 1.60 m.
+- Camera at `point(pos + 0.06 - 5.7/R, R - 4.1, EYE)`: 5.7 m back along the wall from the work at the stop.
+- It looks along the wall, turned 19° from the walking direction towards the wall. The work at the stop sits about 11° left of centre and the next works recede to the right: about five in view on a 16:10 screen. FOV 60.
+- Portrait phone: 4.6 m off the wall, 4.6 m back, 31° towards the wall, FOV 80.
+- Every stop, the title included, uses this same pose, so moving is real perspective: what you walk away from gets smaller and slides behind you.
 
 ## 4. Scroll, keys, swipe
-- Wheel: `target += delta * (0.0108 / R)` radians. Use deltaX if larger; multiply line-mode deltas by 16. No limits, so the room loops both ways.
+- Wheel: `target += delta * (0.0108 / R)` radians (1.08 cm of wall per pixel). Use deltaX if larger; multiply line-mode deltas by 16. Rooms whose works do not go all the way round (fewer than about 24) run from the title to the door and stop at both ends; full rooms loop both ways.
 - Stops = the start (START = -0.44, portrait -0.36), each work (`slotAngle(i+1) - 0.06`), and the exit door (`(N+1.25)·UNIT - 0.06`).
 - Arrows, PageUp/Down, Space: go to the next or previous stop. Enter: open the centred work.
 - Swipe: lock the axis after 8 px. `target = start - drag * UNIT / (0.6 * max(240, axisLength))`, clamped to ±1.6 UNIT. On release, if moved more than 0.08 UNIT go to the next stop that way, else return.
@@ -77,14 +78,17 @@ Used for internal links only (to `/contact`). Camera moves back 1.6 and up 0.2 w
 ## 10. Grid view
 Thumbnail grows into the large view over 0.48 s (`cubic-bezier(.2,.7,.2,1)`), shrinks back on close. Text lines rise 40 ms apart (0.45 s). Next/previous cross-fade 0.3 s.
 
-## 11. Exit door (owner decision, 2026-12-22)
-A door sits in the gap between the last work and the title (`(N + 1.25) * UNIT`), with an EXIT sign. Click it, or press Enter when it is centred:
-- The walk snaps to the door; the camera walks up to it (`R - 1.3` from the centre, looking through it) over 1.5 s with smoothstep.
-- The door leaf swings open (-1.9 rad, smoothstep, 0.25 s to 1.15 s) revealing bright light.
-- A light veil (#f7f5f0) fades in over 0.7 s after 0.95 s; at 1.7 s the grid view opens and the veil fades out over 0.65 s.
-- The grid view is styled as a gallery wall: framed works with soft light pools and label cards. "Back to the room" returns.
+## 11. Exit door and the way back (owner decision, 2026-12-22)
+A real door after the last work (`(N + 1.25) * UNIT`): white painted panelled leaf (1.5 × 2.9 m) with raised fields and a lever handle, in a 0.2 m deep reveal with a moulded architrave on plinth blocks, a capped head, a threshold and a lit EXIT sign. Bevelled edges, lit by its own ceiling spot (30° rule) and room bounce, with soft shadows.
+Click it, press Enter when it is the stop, or use the header "Grid":
+- The walk snaps to the door; the camera walks up to it (`R - 1.3`, looking through) over 1.5 s with smoothstep.
+- The leaf swings open (-1.9 rad, smoothstep, 0.25 s to 1.15 s) revealing the light beyond.
+- A light veil (#f7f5f0) fades in over 0.7 s after 0.95 s; at 1.7 s the grid wall opens (a history entry is pushed) and the veil fades out over 0.65 s.
+- The grid wall has the open doorway at its top. Back into the room, without a button: keep scrolling up at the top of the wall (260 px of wheel; on a phone pull down 130 px), click the doorway, or use browser Back. The doorway grows as you pull.
+- Return: veil fades in (0.36 s), the room loads behind it, the camera starts in the doorway, the veil lifts (0.65 s), the camera steps back to the door stop over 1.8 s while the leaf swings shut (0.7 s to 1.7 s).
 
 ## 12. Room surfaces (owner decision, 2026-12-22)
 - Walls: clean, near-white warm plaster (denoised bake, no grain). Soft round light pools around each work, no hard cone edges.
 - Floor: seamless near-black polished concrete with a blurred, vertically smeared live reflection, strongest at grazing angles (Fresnel).
-- Ceiling: matte. Each work, the title and the door have a spotlight hanging from a ceiling track, aimed at them (light cans, black track). No visible beams. The baked light pools come from those exact positions.
+- Ceiling: matte white with a black track at `R - SPOT_OFFSET`. Each work, the title and the door have a spot hanging from it (museum 30° rule: `SPOT_OFFSET = (H - 0.35 - HANG)·tan 30° ≈ 2.06 m`), aimed at the work centre. No visible beams.
+- Light is physically plausible: equal 3000 K spots with inverse-square falloff, one exposure, nothing clipped; lit area about 1.5× the ambient wall.

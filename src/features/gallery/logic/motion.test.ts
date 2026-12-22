@@ -6,6 +6,8 @@ import {
   nearestTurn,
   nearestWork,
   nextStop,
+  nearestStop,
+  clampWalk,
   stopAngles,
   swipeRelease,
   swipeTarget,
@@ -52,6 +54,14 @@ describe('stops', () => {
     expect(nextStop(last, 1, stops)).toBeCloseTo(stops[0] + TAU);
     expect(nextStop(stops[0], -1, stops)).toBeCloseTo(stops[7] - TAU);
   });
+  it('stays between the title and the door when the room does not loop', () => {
+    expect(nextStop(stops[7], 1, stops, false)).toBeCloseTo(stops[7]);
+    expect(nextStop(stops[0], -1, stops, false)).toBeCloseTo(stops[0]);
+    expect(nextStop(stops[2], 1, stops, false)).toBeCloseTo(stops[3]);
+    expect(clampWalk(stops[7] + 1, stops)).toBeCloseTo(stops[7]);
+    expect(clampWalk(stops[0] - 1, stops)).toBeCloseTo(stops[0]);
+    expect(nearestStop(stops[0] - 0.5, stops, false)).toBeCloseTo(stops[0]);
+  });
 });
 
 describe('swipe', () => {
@@ -86,26 +96,41 @@ describe('nearestWork', () => {
 
 describe('poses', () => {
   const l = roomLayout(6);
-  it('walks about 4 m from the wall at eye height, looking ahead along it', () => {
-    const p = walkPose(l, 0.3, 16 / 9);
+  it('walks like the reference: 4.1 m off the wall, 60 degree lens, looking 19 degrees in from the wall line', () => {
+    const pos = 2 * l.unit - 0.06;
+    const p = walkPose(l, pos, 16 / 10);
     expect(p.pos[1]).toBe(1.6);
     expect(p.fov).toBe(60);
-    const d = l.radius - Math.hypot(p.pos[0], p.pos[2]);
-    // the work at this stop sits left of centre, well inside the view
-    const w = point(0.36, l.radius, 1.6);
-    const toW = Math.atan2(w.z - p.pos[2], w.x - p.pos[0]);
-    const toL = Math.atan2(p.look[2] - p.pos[2], p.look[0] - p.pos[0]);
-    const off = Math.abs(Math.atan2(Math.sin(toW - toL), Math.cos(toW - toL))) * (180 / Math.PI);
-    expect(off).toBeCloseTo(25, 0);
-    expect(d).toBeGreaterThanOrEqual(3.6 - 1e-9);
-    expect(d).toBeLessThanOrEqual(4.4);
-    expect(walkPose(l, 0.3, 0.5).fov).toBe(88);
+    expect(l.radius - Math.hypot(p.pos[0], p.pos[2])).toBeCloseTo(4.1);
+    const camA = Math.atan2(p.pos[2], p.pos[0]);
+    const f = [p.look[0] - p.pos[0], p.look[2] - p.pos[2]];
+    const fl = Math.hypot(f[0], f[1]);
+    const tangent = [-Math.sin(camA), Math.cos(camA)];
+    const yaw = Math.acos((f[0] * tangent[0] + f[1] * tangent[1]) / fl) * (180 / Math.PI);
+    expect(yaw).toBeCloseTo(19, 1);
+    // looking towards the wall, not into the room
+    expect(f[0] * Math.cos(camA) + f[1] * Math.sin(camA)).toBeGreaterThan(0);
   });
-  it.each([4, 8, 40])('keeps the camera off the bench and inside the room (%i works)', (n) => {
+  it('shows about five works across a 16:10 screen', () => {
+    const big = roomLayout(23);
+    const p = walkPose(big, 4 * big.unit - 0.06, 16 / 10);
+    const hHalf = Math.atan(Math.tan(Math.PI / 6) * 1.6);
+    const toL = Math.atan2(p.look[2] - p.pos[2], p.look[0] - p.pos[0]);
+    let seen = 0;
+    for (let i = 0; i < 23; i++) {
+      const w = point((i + 1) * big.unit, big.radius, 1.68);
+      const toW = Math.atan2(w.z - p.pos[2], w.x - p.pos[0]);
+      const off = Math.atan2(Math.sin(toW - toL), Math.cos(toW - toL));
+      const dist = Math.hypot(w.x - p.pos[0], w.z - p.pos[2]);
+      if (Math.abs(off) < hHalf + Math.atan(1 / dist) && dist < 40) seen++; // partly in view counts
+    }
+    expect(seen).toBeGreaterThanOrEqual(5);
+  });
+  it.each([4, 8, 40])('keeps the camera inside the room, off the centre (%i works)', (n) => {
     const room = roomLayout(n);
     for (const aspect of [0.46, 1, 16 / 9, 2.2]) {
       const { r } = walkDistance(room, aspect);
-      expect(r).toBeGreaterThanOrEqual(2.2);
+      expect(r).toBeGreaterThan(room.radius / 2);
       expect(r).toBeLessThan(room.radius - 3);
     }
   });

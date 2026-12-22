@@ -51,9 +51,12 @@ src/
 ```
 N      = number of works
 UNITS  = N + 2.5                        // title slot + works + a gap
-UNIT   = 2π / UNITS                     // angle per slot
-R      = max(11, UNITS * 4.3 / 2π)      // wall radius
-Rwalk  = 0.77 * R                       // circle the camera walks on
+SPACING = 4.27                          // metres between works (measured in the reference gallery)
+R      = max(18, UNITS * SPACING / 2π)  // wall radius (reference room: 18 m)
+LOOPS  = UNITS * SPACING >= 2π * 18     // works go all the way round
+UNIT   = LOOPS ? 2π / UNITS : SPACING / R   // angle per slot
+Rwalk  = R - 4.1                        // camera path, 4.1 m off the wall (see ANIMATIONS.md §3)
+SPOT_OFFSET = (H - 0.35 - HANG) * tan 30° // ceiling spots, museum 30° rule
 H = 5.6, EYE = 1.6, HANG = 1.68
 SKY_R  = 0.28 * R                       // skylight radius
 slotAngle(s) = s * UNIT                 // title is slot 0, work i is slot i+1

@@ -79,10 +79,14 @@ test('contact page renders the form', async ({ page }) => {
   await shot(page, '4-contact');
 });
 
-test('exit door walks out to the grid wall', async ({ page }) => {
+test('exit door walks out to the grid wall', async ({ page, isMobile }) => {
   await enterRoom(page);
   await page.waitForTimeout(600);
-  await page.keyboard.press('ArrowLeft'); // the door is the stop before the title
+  // the walk runs from the title to the door: one stop per work, then the door
+  for (let i = 0; i < 7; i++) {
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(250);
+  }
   await page.waitForTimeout(1600);
   await shot(page, '5-door');
   await page.keyboard.press('Enter');
@@ -91,6 +95,28 @@ test('exit door walks out to the grid wall', async ({ page }) => {
   await expect(page.locator('.gallery--wall .grid .card')).toHaveCount(6, { timeout: 5000 });
   await page.waitForTimeout(900);
   await shot(page, '7-grid-wall');
-  await page.getByRole('button', { name: /back to the room/i }).click();
+  // no button needed: keep scrolling up at the top of the wall to walk back through the doorway
+  if (isMobile)
+    await page.locator('.wall-doorway').tap(); // phones pull down or tap the doorway
+  else {
+    await page.mouse.move(400, 400);
+    for (let i = 0; i < 5; i++) {
+      await page.mouse.wheel(0, -120);
+      await page.waitForTimeout(40);
+    }
+  }
   await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.gallery--wall')).toHaveCount(0);
+  await page.waitForTimeout(2600);
+  await shot(page, '8-back-in-room');
+});
+
+test('browser Back from the grid wall walks back into the room', async ({ page }) => {
+  await enterRoom(page);
+  await page.waitForTimeout(600);
+  await page.getByRole('button', { name: /^grid$/i }).click();
+  await expect(page.locator('.gallery--wall .grid .card')).toHaveCount(6, { timeout: 6000 });
+  await page.goBack();
+  await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.gallery--wall')).toHaveCount(0);
 });

@@ -7,7 +7,8 @@ import type { Content } from '@/shared/content';
 import { Header } from '@/shared/ui';
 import { Grid } from './grid/Grid';
 import { START, START_PORTRAIT } from './logic/motion';
-import { getUI, motion, setUI, useUI } from './store';
+import { backFromGrid, getUI, motion, returnToRoom, setUI, startExit, useUI } from './store';
+import { WallDoorway } from './grid/WallDoorway';
 import { Hints } from './ui/Hints';
 import { Loader } from './ui/Loader';
 import { MiniMap } from './ui/MiniMap';
@@ -70,10 +71,23 @@ export function GalleryScreen({ content }: { content: Content }) {
     return () => document.body.classList.remove('room-active');
   }, [mode]);
 
+  // grid wall: browser Back walks back into the room
+  useEffect(() => {
+    if (mode !== 'grid') return;
+    const onPop = (e: PopStateEvent) => {
+      if (!(e.state && e.state.museumGrid)) returnToRoom();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [mode]);
+
   const toggle = () => {
-    const next = mode === 'room' ? 'grid' : 'room';
-    sessionStorage.setItem('museum-mode', next);
-    setUI({ mode: next, openIndex: -1, introActive: false, introDone: true, ready: false });
+    if (mode === 'grid') return backFromGrid();
+    if (!getUI().ready) {
+      sessionStorage.setItem('museum-mode', 'grid');
+      return setUI({ mode: 'grid', openIndex: -1, introActive: false, introDone: true });
+    }
+    startExit();
   };
 
   const goContact = (e: React.MouseEvent) => {
@@ -109,7 +123,10 @@ export function GalleryScreen({ content }: { content: Content }) {
       {showRoom ? (
         <GalleryCanvas content={content} />
       ) : (
-        <Grid works={content.works} title={content.title} subtitle={content.subtitle} />
+        <>
+          <WallDoorway />
+          <Grid works={content.works} title={content.title} subtitle={content.subtitle} />
+        </>
       )}
       {showRoom && (
         <>

@@ -13,7 +13,7 @@ import {
   walkPose,
   type Pose,
 } from '../logic/poses';
-import { getUI, motion, setUI, world } from '../store';
+import { getUI, motion, setUI, world, beginReturnWalk } from '../store';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const X = new THREE.Vector3(1, 0, 0);
@@ -78,6 +78,7 @@ export function stepRig(
   const walkRate = motion.touch ? 6.5 : 4.2;
   motion.pos = reducedMotion ? motion.target : damp(motion.pos, motion.target, walkRate, dt);
 
+  if (motion.returnStart === 0 && s.frames >= 3) beginReturnWalk(doorAngle(layout) - 0.06);
   const walk = walkPose(layout, motion.pos, aspect);
 
   // ---- intro ----
@@ -113,7 +114,7 @@ export function stepRig(
 
   // ---- look: cursor to the left turns to face the nearest work (touch: hold still 0.55 s) ----
   const open = ui.openIndex;
-  if (motion.exitStart >= 0) motion.lookTarget = 0;
+  if (motion.exitStart >= 0 || motion.returnStart >= 0) motion.lookTarget = 0;
   else if (motion.mouse && open < 0 && !motion.dragging) motion.lookTarget = lookWanted(motion.mx);
   else if (motion.touch && open < 0) {
     s.touchIdle =
@@ -134,6 +135,12 @@ export function stepRig(
     const door = doorPose(layout, nearestTurn(doorAngle(layout), motion.pos));
     pose = blendPose(walk, door, smoothstep((now - motion.exitStart) / 1.5));
     rate = 5;
+  } else if (motion.returnStart >= 0) {
+    // stepping back out of the doorway into the room
+    const door = doorPose(layout, doorAngle(layout));
+    const u = motion.returnStart > 0 ? smoothstep((now - motion.returnStart) / 1.8) : 0;
+    pose = blendPose(door, walk, u);
+    rate = 7;
   } else if (open >= 0) {
     const w = world.works[open];
     pose = openPose(layout, open, w, w.inset, aspect, 60, 1 - 160 / size.height);

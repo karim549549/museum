@@ -21,6 +21,8 @@ export const motion = {
   userInput: false,
   loadProgress: 0,
   exitStart: -1,
+  /** Coming back from the grid wall: -1 = no, 0 = waiting for the room to load, else start time (s). */
+  returnStart: -1,
 };
 
 export interface WorldWork {
@@ -46,7 +48,8 @@ export interface UIState {
   leaving: boolean;
   baked: boolean;
   bakedBench: boolean;
-  veil: 'none' | 'in' | 'out';
+  veil: 'none' | 'in' | 'out' | 'cover' | 'hold';
+  returning: boolean;
 }
 
 let ui: UIState = {
@@ -60,6 +63,7 @@ let ui: UIState = {
   baked: false,
   bakedBench: false,
   veil: 'none',
+  returning: false,
 };
 const listeners = new Set<() => void>();
 
@@ -79,7 +83,7 @@ export function useUI<T>(selector: (s: UIState) => T): T {
   );
 }
 
-const openAngle = (i: number) => slotAngle(world.layout!, i + 1) - 0.25;
+const openAngle = (i: number) => slotAngle(world.layout!, i + 1) - 0.06;
 
 export function openWork(i: number, push = true) {
   if (!world.layout || i < 0 || i >= world.works.length) return;
@@ -117,9 +121,51 @@ export function startExit() {
   setUI({ interacted: true, veil: 'in' });
   setTimeout(() => {
     motion.exitStart = -1;
+    sessionStorage.setItem('museum-mode', 'grid');
+    history.pushState({ museumGrid: true }, '');
     setUI({ mode: 'grid', veil: 'out', openIndex: -1 });
     setTimeout(() => setUI({ veil: 'none' }), 700);
   }, 1700);
+}
+
+/**
+ * Walk back from the grid wall into the room: the wall fades to white, the room loads behind the
+ * veil, then the visitor steps back out of the open doorway and the door swings shut behind them.
+ */
+export function returnToRoom() {
+  if (ui.mode !== 'grid' || ui.returning) return;
+  sessionStorage.setItem('museum-mode', 'room');
+  setUI({ veil: 'cover', returning: true });
+  setTimeout(() => {
+    motion.returnStart = 0;
+    motion.look = motion.lookTarget = 0;
+    setUI({
+      mode: 'room',
+      veil: 'hold',
+      openIndex: -1,
+      introActive: false,
+      introDone: true,
+      ready: false,
+    });
+  }, 380);
+}
+
+/** Called by the camera rig once the room has drawn: place the visitor in the doorway and lift the veil. */
+export function beginReturnWalk(doorStop: number) {
+  motion.pos = motion.target = doorStop;
+  motion.returnStart = performance.now() / 1000;
+  setUI({ veil: 'out' });
+  setTimeout(() => setUI({ veil: 'none' }), 700);
+  setTimeout(() => {
+    motion.returnStart = -1;
+    setUI({ returning: false });
+  }, 2000);
+}
+
+/** Browser Back from the grid wall (or the header link) walks back into the room. */
+export function backFromGrid() {
+  if (history.state && history.state.museumGrid) history.back();
+  else returnToRoom();
 }
 
 export function stepWork(dir: 1 | -1) {

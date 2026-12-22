@@ -49,6 +49,7 @@ export default function GalleryCanvas({ content }: { content: Content }) {
     <div id="gallery-canvas" className="canvas-wrap" tabIndex={-1} aria-label="3D gallery">
       <Canvas
         flat
+        shadows="soft"
         dpr={[1, touch ? 1.75 : 2]}
         camera={{ fov: 60, near: 0.1, far: 200, position: [0, 1.6, 0] }}
         gl={{
@@ -57,8 +58,8 @@ export default function GalleryCanvas({ content }: { content: Content }) {
           failIfMajorPerformanceCaveat: true,
         }}
         onCreated={({ scene }) => {
-          scene.background = new THREE.Color('#bfbeba');
-          scene.fog = new THREE.Fog('#bfbeba', layout.radius * 1.6, layout.radius * 4);
+          scene.background = new THREE.Color('#d9d6cf');
+          scene.fog = new THREE.Fog('#d9d6cf', layout.radius * 2.2, layout.radius * 5);
         }}
         onPointerMissed={() => {
           if (getUI().openIndex >= 0) closeWork();

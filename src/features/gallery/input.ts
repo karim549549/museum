@@ -1,5 +1,6 @@
 import {
   clamp,
+  clampWalk,
   nextStop,
   nearestStop,
   nearestTurn,
@@ -37,7 +38,7 @@ function stops() {
 
 function go(dir: 1 | -1) {
   if (!world.layout) return;
-  motion.target = nextStop(motion.target, dir, stops());
+  motion.target = nextStop(motion.target, dir, stops(), world.layout.loops);
 }
 
 function touched() {
@@ -68,6 +69,7 @@ export function attachInput(el: HTMLElement): () => void {
       if (getUI().introActive || !world.layout) return;
       if (getUI().openIndex >= 0) return closeWork();
       motion.target += wheelToRadians(e.deltaY, e.deltaX, e.deltaMode, world.layout.radius);
+      if (!world.layout.loops) motion.target = clampWalk(motion.target, stops());
       motion.userInput = true;
     }) as never,
     { passive: false },
@@ -160,6 +162,7 @@ export function attachInput(el: HTMLElement): () => void {
     const drag = swipe.axis === 'x' ? dx : dy;
     const len = swipe.axis === 'x' ? window.innerWidth : window.innerHeight;
     motion.target = swipeTarget(swipe.start, drag, len, world.layout.unit);
+    if (!world.layout.loops) motion.target = clampWalk(motion.target, stops());
     motion.userInput = true;
   }) as never);
 
@@ -175,8 +178,9 @@ export function attachInput(el: HTMLElement): () => void {
     }
     if (!s.axis) return;
     const dir = swipeRelease(motion.target, s.start, world.layout.unit);
-    if (dir === 0) motion.target = nearestStop(s.start, stops());
-    else motion.target = nextStop(s.start, dir, stops());
+    const loops = world.layout.loops;
+    if (dir === 0) motion.target = nearestStop(s.start, stops(), loops);
+    else motion.target = nextStop(s.start, dir, stops(), loops);
   }) as never;
   on(window, 'pointerup', end);
   on(window, 'pointercancel', end);

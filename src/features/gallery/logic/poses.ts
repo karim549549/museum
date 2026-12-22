@@ -15,45 +15,33 @@ const lerp3 = (a: V3, b: V3, t: number): V3 => [
   a[2] + (b[2] - a[2]) * t,
 ];
 
-/**
- * Where the visitor walks: about 4 m from the wall (5 on a portrait phone), looking ahead along the
- * curving wall, so the nearest work is large on the left and the next ones recede to the right.
- */
+/** Walking pose, measured in the reference gallery: 4.1 m off the wall at eye height, 60° lens. */
+export const WALK_OFF_WALL = 4.1;
+/** The camera stands this far back along the wall from the work at the stop. */
+export const WALK_BEHIND = 5.7;
+/** The camera looks this far in from straight along the wall, towards the wall. */
+export const WALK_YAW = 19;
+
 export function walkDistance(layout: RoomLayout, aspect: number) {
   const portrait = aspect < 1;
-  const d = clamp(0.23 * layout.radius, 3.6, 4.4) + (portrait ? 1 : 0);
-  const r = Math.max(2.2, layout.radius - d);
-  return { r, fov: portrait ? 88 : 60 };
+  const r = Math.max(2.2, layout.radius - WALK_OFF_WALL - (portrait ? 0.5 : 0));
+  return { r, fov: portrait ? 80 : 60 };
 }
 
 /**
- * The visitor stands 2.5 m back along the wall from the work at this stop and looks ahead along the
- * curve, turned so that work sits about 25° left of centre (12° on a portrait phone) and the next
- * works recede to the right, like a walk through a real gallery.
+ * The visitor walks along the wall and looks ahead along the curve: the work at the stop is large on
+ * the left and the next works recede to the right (about five in view on a wide screen).
  */
 export function walkPose(layout: RoomLayout, pos: number, aspect: number): Pose {
+  const portrait = aspect < 1;
   const { r, fov } = walkDistance(layout, aspect);
-  const camA = pos - 2.5 / layout.radius;
+  const camA = pos + 0.06 - (portrait ? 4.6 : WALK_BEHIND) / layout.radius;
   const cam = point(camA, r, EYE);
-  const work = point(pos + 0.06, layout.radius, EYE);
-  const dx = work.x - cam.x;
-  const dz = work.z - cam.z;
-  const t = ((aspect < 1 ? 12 : 25) * Math.PI) / 180;
-  // rotate the direction to the work by t towards the walking direction (increasing angle)
-  const tangent = { x: -Math.sin(camA), z: Math.cos(camA) };
-  let best = { x: dx, z: dz };
-  let bestDot = -Infinity;
-  for (const sign of [1, -1]) {
-    const c = Math.cos(sign * t);
-    const sn = Math.sin(sign * t);
-    const d = { x: dx * c - dz * sn, z: dx * sn + dz * c };
-    const dot = d.x * tangent.x + d.z * tangent.z;
-    if (dot > bestDot) {
-      bestDot = dot;
-      best = d;
-    }
-  }
-  return { pos: v(cam), look: [cam.x + best.x, EYE + 0.08, cam.z + best.z], fov };
+  const yaw = ((portrait ? 31 : WALK_YAW) * Math.PI) / 180;
+  // tangent (walking direction) turned `yaw` towards the wall
+  const dx = -Math.sin(camA) * Math.cos(yaw) + Math.cos(camA) * Math.sin(yaw);
+  const dz = Math.cos(camA) * Math.cos(yaw) + Math.sin(camA) * Math.sin(yaw);
+  return { pos: v(cam), look: [cam.x + dx * 10, EYE + 0.08, cam.z + dz * 10], fov };
 }
 
 /** Walking up to the exit door and looking through it. */

@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { motion, useUI } from '../store';
+import { getUI, motion, useUI } from '../store';
 
 export function Loader({ title }: { title: string }) {
   const ready = useUI((s) => s.ready);
   const [progress, setProgress] = useState(0);
   const [timedOut, setTimedOut] = useState(false);
-  const [done, setDone] = useState(false);
+  // coming back from the grid wall the room loads behind the white veil instead
+  const [done, setDone] = useState(() => getUI().returning);
 
   useEffect(() => {
     const started = performance.now();

@@ -1,22 +1,31 @@
 'use client';
 
 import { useMemo } from 'react';
-import { doorAngle, H, HANG, point, slotAngle, type RoomLayout } from '../logic/layout';
+import {
+  doorAngle,
+  H,
+  HANG,
+  point,
+  slotAngle,
+  SPOT_DROP,
+  SPOT_OFFSET,
+  type RoomLayout,
+} from '../logic/layout';
 
 /** Where each ceiling spotlight hangs and what it points at (the Blender bake uses the same numbers). */
 export function fixtureSpots(layout: RoomLayout) {
-  const spots = [{ angle: slotAngle(layout, 0), aimY: HANG + 0.2 }];
+  const spots = [{ angle: slotAngle(layout, 0), aimY: HANG }];
   for (let i = 0; i < layout.count; i++)
-    spots.push({ angle: slotAngle(layout, i + 1), aimY: HANG + 0.1 });
+    spots.push({ angle: slotAngle(layout, i + 1), aimY: HANG });
   const all = spots.map(({ angle, aimY }) => ({
-    from: point(angle, layout.radius - 1.6, H - 0.35),
+    from: point(angle, layout.radius - SPOT_OFFSET, H - SPOT_DROP),
     to: point(angle, layout.radius, aimY),
   }));
   // a downlight over the exit door
   const door = doorAngle(layout);
   all.push({
-    from: point(door, layout.radius - 1.0, H - 0.1),
-    to: point(door, layout.radius, 1.2),
+    from: point(door, layout.radius - SPOT_OFFSET, H - SPOT_DROP),
+    to: point(door, layout.radius, 1.5),
   });
   return all;
 }
@@ -24,7 +33,7 @@ export function fixtureSpots(layout: RoomLayout) {
 /** Track spotlights hanging from the ceiling, aimed at each work. The light itself is baked into the walls, as in a real gallery. */
 export function Fixtures({ layout }: { layout: RoomLayout }) {
   const spots = useMemo(() => fixtureSpots(layout), [layout]);
-  const rail = layout.radius - 1.6;
+  const rail = layout.radius - SPOT_OFFSET;
 
   return (
     <group>

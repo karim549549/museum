@@ -1,6 +1,7 @@
 export const TAU = Math.PI * 2;
-export const START = -0.44;
-export const START_PORTRAIT = -0.36;
+/** The walk starts at the title (slot 0), using the same stop offset as the works. */
+export const START = -0.06;
+export const START_PORTRAIT = -0.06;
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -29,10 +30,17 @@ export function stopAngles(unit: number, count: number, portrait = false) {
   return stops;
 }
 
-/** Next stop strictly ahead (dir 1) or behind (dir -1) of `current`, looping both ways. */
-export function nextStop(current: number, dir: 1 | -1, stops: number[]) {
+/** Next stop strictly ahead (dir 1) or behind (dir -1) of `current`. Loops both ways, or stays at the ends when `loops` is false. */
+export function nextStop(current: number, dir: 1 | -1, stops: number[], loops = true) {
   const eps = 1e-3;
   let best = dir === 1 ? Infinity : -Infinity;
+  if (!loops) {
+    for (const s of stops) {
+      if (dir === 1 && s > current + eps && s < best) best = s;
+      if (dir === -1 && s < current - eps && s > best) best = s;
+    }
+    return Number.isFinite(best) ? best : clampWalk(current, stops);
+  }
   const k0 = Math.floor(current / TAU);
   for (let k = k0 - 1; k <= k0 + 1; k++) {
     for (const s of stops) {
@@ -44,12 +52,18 @@ export function nextStop(current: number, dir: 1 | -1, stops: number[]) {
   return best;
 }
 
+/** Keep a walk target between the first and last stop (rooms that do not loop). */
+export function clampWalk(value: number, stops: number[]) {
+  return clamp(value, Math.min(...stops), Math.max(...stops));
+}
+
 /** Closest stop to `current` (used to snap). */
-export function nearestStop(current: number, stops: number[]) {
+export function nearestStop(current: number, stops: number[], loops = true) {
   let best = stops[0];
   let bd = Infinity;
-  const k0 = Math.floor(current / TAU);
-  for (let k = k0 - 1; k <= k0 + 1; k++)
+  const k0 = loops ? Math.floor(current / TAU) : 0;
+  const span = loops ? 1 : 0;
+  for (let k = k0 - span; k <= k0 + span; k++)
     for (const s of stops) {
       const d = Math.abs(s + k * TAU - current);
       if (d < bd) {

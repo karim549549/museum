@@ -12,6 +12,8 @@ import {
   slotExtent,
   wallMount,
   MIN_RADIUS,
+  SPACING,
+  SPOT_OFFSET,
   doorAngle,
   DOOR_WIDTH,
 } from './layout';
@@ -20,8 +22,9 @@ describe('roomLayout', () => {
   it.each([4, 8, 40])('computes constants for %i works', (n) => {
     const l = roomLayout(n);
     expect(l.units).toBe(n + 2.5);
-    expect(l.unit).toBeCloseTo((2 * Math.PI) / (n + 2.5));
-    expect(l.radius).toBeCloseTo(Math.max(MIN_RADIUS, ((n + 2.5) * 4.3) / (2 * Math.PI)));
+    expect(l.radius).toBeCloseTo(Math.max(MIN_RADIUS, ((n + 2.5) * SPACING) / (2 * Math.PI)));
+    if (l.loops) expect(l.unit).toBeCloseTo((2 * Math.PI) / (n + 2.5));
+    else expect(l.unit * l.radius).toBeCloseTo(SPACING);
     expect(l.walkRadius).toBeCloseTo(0.77 * l.radius);
     expect(l.skyRadius).toBeCloseTo(0.28 * l.radius);
   });
@@ -31,11 +34,19 @@ describe('roomLayout', () => {
     expect(roomLayout(40).radius).toBeGreaterThan(MIN_RADIUS);
   });
 
-  it('keeps neighbouring slots at least 4.3 wall units apart on the wall', () => {
+  it('hangs works the reference spacing apart; only big rooms loop', () => {
     for (const n of [4, 8, 40]) {
       const l = roomLayout(n);
-      expect(l.unit * l.radius).toBeGreaterThanOrEqual(4.3 - 1e-9);
+      expect(l.unit * l.radius).toBeGreaterThanOrEqual(SPACING - 1e-9);
+      expect(l.unit * l.radius).toBeLessThan(SPACING * 1.05);
     }
+    expect(roomLayout(6).loops).toBe(false);
+    expect(roomLayout(40).loops).toBe(true);
+    expect(roomLayout(6).radius).toBe(18);
+  });
+  it('places ceiling spots by the 30 degree rule', () => {
+    expect(SPOT_OFFSET).toBeCloseTo((H - 0.35 - HANG) * Math.tan(Math.PI / 6));
+    expect(SPOT_OFFSET).toBeGreaterThan(1.9);
   });
 });
 

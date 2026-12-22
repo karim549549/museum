@@ -9,20 +9,29 @@ export interface RoomLayout {
   radius: number;
   walkRadius: number;
   skyRadius: number;
+  /** True when the works go all the way round, so walking loops. Otherwise the walk runs from the title to the door. */
+  loops: boolean;
 }
 
-/** Smallest room radius. Keeps few works close together on the wall, like the reference gallery. */
-export const MIN_RADIUS = 8.5;
+/** Distance between neighbouring works on the wall, in metres (measured in the reference gallery). */
+export const SPACING = 4.27;
+/** Smallest room radius in metres (the reference gallery is 18 m). Few works hang together on part of the wall. */
+export const MIN_RADIUS = 18;
+/** Ceiling spots follow the museum 30° rule: this far out from the wall, aimed at the work centre. */
+export const SPOT_DROP = 0.35;
+export const SPOT_OFFSET = (H - SPOT_DROP - HANG) * Math.tan(Math.PI / 6);
 
 export function roomLayout(count: number): RoomLayout {
   const units = count + 2.5;
-  const unit = (2 * Math.PI) / units;
-  const radius = Math.max(MIN_RADIUS, (units * 4.3) / (2 * Math.PI));
+  const radius = Math.max(MIN_RADIUS, (units * SPACING) / (2 * Math.PI));
+  const loops = units * SPACING >= 2 * Math.PI * MIN_RADIUS;
+  const unit = loops ? (2 * Math.PI) / units : SPACING / radius;
   return {
     count,
     units,
     unit,
     radius,
+    loops,
     walkRadius: 0.77 * radius,
     skyRadius: 0.28 * radius,
   };
@@ -87,8 +96,8 @@ export function wallMount(
   return { position: point(a, r, 0), rotationY: -Math.PI / 2 - a };
 }
 
-export const DOOR_WIDTH = 1.3;
-export const DOOR_HEIGHT = 2.5;
+export const DOOR_WIDTH = 1.5;
+export const DOOR_HEIGHT = 2.9;
 
 /** The exit door sits in the gap between the last work and the title. */
 export function doorAngle(layout: RoomLayout) {
