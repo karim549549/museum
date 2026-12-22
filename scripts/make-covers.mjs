@@ -16,7 +16,8 @@ for (const [i, work] of works.entries()) {
       <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-family="Georgia, serif" font-size="${size}" fill="#3a3a38">${esc(work.title)}</text>
       <text x="50%" y="${height * 0.62}" text-anchor="middle" font-family="Arial, sans-serif" font-size="${size * 0.35}" letter-spacing="3" fill="#3a3a38" fill-opacity=".6">PLACEHOLDER</text>
     </svg>`;
-    const out = width === 1600 ? `public${work.image}` : `public${work.image.replace('.webp', '-480.webp')}`;
+    const out =
+      width === 1600 ? `public${work.image}` : `public${work.image.replace('.webp', '-480.webp')}`;
     await sharp(Buffer.from(svg)).webp({ quality: 82 }).toFile(out);
   }
 }

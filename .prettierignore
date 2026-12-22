@@ -1,0 +1,14 @@
+.next
+out
+node_modules
+.claude
+.specify
+package-lock.json
+skills-lock.json
+public
+docs
+prompts
+README.md
+SETUP.md
+AGENTS.md
+content

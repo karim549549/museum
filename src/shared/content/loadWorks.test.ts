@@ -3,7 +3,13 @@ import { loadWorks, validateContent } from './loadWorks';
 
 const base = { title: 't', subtitle: 's' };
 const work = (link: string, slug = 'a') => ({
-  slug, title: 'A', image: '/a.webp', w: 1, h: 1, description: '', link,
+  slug,
+  title: 'A',
+  image: '/a.webp',
+  w: 1,
+  h: 1,
+  description: '',
+  link,
 });
 
 describe('loadWorks', () => {
@@ -13,11 +19,15 @@ describe('loadWorks', () => {
   it('rejects non-https and non-Pinterest links', () => {
     expect(() => validateContent({ ...base, works: [work('http://pinterest.com/x/')] })).toThrow();
     expect(() => validateContent({ ...base, works: [work('https://evil.com/x/')] })).toThrow();
-    expect(() => validateContent({ ...base, works: [work('https://notpinterest.com/x/')] })).toThrow();
+    expect(() =>
+      validateContent({ ...base, works: [work('https://notpinterest.com/x/')] }),
+    ).toThrow();
   });
   it('rejects look-alike hosts', () => {
     for (const host of ['pinterest.evil.com', 'pinterest.com.evil.com', 'evilpinterest.com']) {
-      expect(() => validateContent({ ...base, works: [work('https://' + host + '/x/')] })).toThrow();
+      expect(() =>
+        validateContent({ ...base, works: [work('https://' + host + '/x/')] }),
+      ).toThrow();
     }
   });
   it('rejects duplicate slugs', () => {

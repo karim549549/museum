@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  EYE,
-  H,
-  HANG,
-  paintingSize,
-  point,
-  roomLayout,
-  slotAngle,
-} from './layout';
+import { EYE, H, HANG, paintingSize, point, roomLayout, slotAngle } from './layout';
 
 describe('roomLayout', () => {
   it.each([4, 8, 40])('computes constants for %i works', (n) => {
