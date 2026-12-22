@@ -12,6 +12,7 @@ import {
   slotExtent,
   wallMount,
   MIN_RADIUS,
+  hangWork,
   SPACING,
   SPOT_OFFSET,
   doorAngle,
@@ -21,28 +22,33 @@ import {
 describe('roomLayout', () => {
   it.each([4, 8, 40])('computes constants for %i works', (n) => {
     const l = roomLayout(n);
-    expect(l.units).toBe(n + 2.5);
-    expect(l.radius).toBeCloseTo(Math.max(MIN_RADIUS, ((n + 2.5) * SPACING) / (2 * Math.PI)));
-    if (l.loops) expect(l.unit).toBeCloseTo((2 * Math.PI) / (n + 2.5));
-    else expect(l.unit * l.radius).toBeCloseTo(SPACING);
+    expect(l.units).toBe(l.count + 2.5);
+    expect(l.works).toBe(n);
+    expect(l.radius).toBeCloseTo(Math.max(MIN_RADIUS, (l.units * SPACING) / (2 * Math.PI)));
+    expect(l.unit).toBeCloseTo((2 * Math.PI) / l.units);
     expect(l.walkRadius).toBeCloseTo(0.77 * l.radius);
     expect(l.skyRadius).toBeCloseTo(0.28 * l.radius);
   });
 
   it('uses the minimum radius for small rooms and grows for big ones', () => {
-    expect(roomLayout(4).radius).toBe(MIN_RADIUS);
+    expect(roomLayout(4).radius).toBeCloseTo(MIN_RADIUS, 1);
     expect(roomLayout(40).radius).toBeGreaterThan(MIN_RADIUS);
   });
 
-  it('hangs works the reference spacing apart; only big rooms loop', () => {
-    for (const n of [4, 8, 40]) {
+  it('fills the whole wall: works repeat in order, about the reference spacing apart', () => {
+    for (const n of [4, 5, 6, 7, 13, 24, 40]) {
       const l = roomLayout(n);
-      expect(l.unit * l.radius).toBeGreaterThanOrEqual(SPACING - 1e-9);
-      expect(l.unit * l.radius).toBeLessThan(SPACING * 1.05);
+      expect(l.count).toBeGreaterThanOrEqual(Math.min(n, 1) * 20);
+      expect(l.count % n).toBe(0);
+      expect(l.loops).toBe(true);
+      const gap = l.unit * l.radius;
+      expect(gap).toBeGreaterThanOrEqual(SPACING - 1e-9);
+      expect(gap).toBeLessThan(SPACING * 1.2);
     }
-    expect(roomLayout(6).loops).toBe(false);
-    expect(roomLayout(40).loops).toBe(true);
-    expect(roomLayout(6).radius).toBe(18);
+    expect(roomLayout(6).count).toBe(24);
+    expect(roomLayout(40).count).toBe(40);
+    expect(hangWork(roomLayout(6), 7)).toBe(1);
+    expect(hangWork(roomLayout(6), 23)).toBe(5);
   });
   it('places ceiling spots by the 30 degree rule', () => {
     expect(SPOT_OFFSET).toBeCloseTo((H - 0.35 - HANG) * Math.tan(Math.PI / 6));

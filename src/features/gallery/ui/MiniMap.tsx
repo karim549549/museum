@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { slotAngle, roomLayout } from '../logic/layout';
+import { hangWork, slotAngle, roomLayout } from '../logic/layout';
 import { motion, openWork, useUI } from '../store';
 
 export function MiniMap({ count }: { count: number }) {
@@ -20,7 +20,7 @@ export function MiniMap({ count }: { count: number }) {
     <div className="minimap" role="group" aria-label="Map of the room">
       <svg viewBox="-52 -52 104 104" width="100%" height="100%">
         <circle r="48" className="minimap__ring" />
-        {Array.from({ length: count }, (_, i) => {
+        {Array.from({ length: l.count }, (_, i) => {
           const a = slotAngle(l, i + 1);
           return (
             <circle
@@ -31,7 +31,7 @@ export function MiniMap({ count }: { count: number }) {
               className={`minimap__work ${open === i ? 'is-open' : ''}`}
               onClick={() => openWork(i)}
             >
-              <title>{`Catalog ${i + 1}`}</title>
+              <title>{`Catalog ${hangWork(l, i) + 1}`}</title>
             </circle>
           );
         })}

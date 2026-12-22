@@ -39,19 +39,21 @@ export function Panel({ works }: { works: Work[] }) {
   }, [open]);
 
   if (unmounted && !open) return null;
-  const work = works[last];
-  if (!work) return null;
   const n = works.length;
+  // the wall repeats the works, so hanging place `last` shows work last % n
+  const shown = ((last % n) + n) % n;
+  const work = works[shown];
+  if (!work) return null;
 
   return (
     <aside
       className={`panel ${open && entered ? 'panel--in' : ''}`}
       role="dialog"
-      aria-label={`${work.title}, catalog ${last + 1} of ${n}`}
+      aria-label={`${work.title}, catalog ${shown + 1} of ${n}`}
     >
       <div className="panel__top">
         <span className="panel__count">
-          {String(last + 1).padStart(2, '0')} / {String(n).padStart(2, '0')}
+          {String(shown + 1).padStart(2, '0')} / {String(n).padStart(2, '0')}
         </span>
         <button ref={closeBtn} className="icon-btn" onClick={closeWork} aria-label="Close (Esc)">
           ✕

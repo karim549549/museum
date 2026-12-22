@@ -38,10 +38,17 @@ Measured from the reference with Playwright (camera and object matrices): room r
 - Portrait phone: 4.6 m off the wall, 4.6 m back, 31° towards the wall, FOV 80.
 - Every stop, the title included, uses this same pose, so moving is real perspective: what you walk away from gets smaller and slides behind you.
 
+### 3b. Two views: beside the wall and the centre (owner decision, 2026-12-22)
+- Centre view: stepped back across the room to `0.6R` past the centre, eye 1.7, looking at `point(heading, R, HANG + 0.35)` with `heading = pos + 0.06 + 3/R`. FOV 76 (portrait 92). Sees most of the room (about 9 hanging places, the title or the door, the ceiling track).
+- After loading (and after the intro) the visitor stands in the centre view. Scrolling turns the view round the room (same `pos` as walking).
+- `back` goes 0 (wall) to 1 (centre), damped at rate 1.9 and eased in-out cubic, so stepping between them is a walk across the room.
+- Step back: ArrowDown or S, trackpad pinch in (ctrl + wheel down), two-finger pinch on touch, double-click. Step up to the wall: ArrowUp or W, pinch out, Enter, double-click. Opening a work always ends beside the wall.
+- Cursor turn-to-face only works beside the wall.
+
 ## 4. Scroll, keys, swipe
-- Wheel: `target += delta * (0.0108 / R)` radians (1.08 cm of wall per pixel). Use deltaX if larger; multiply line-mode deltas by 16. Rooms whose works do not go all the way round (fewer than about 24) run from the title to the door and stop at both ends; full rooms loop both ways.
+- Wheel: `target += delta * (0.0108 / R)` radians (1.08 cm of wall per pixel). Use deltaX if larger; multiply line-mode deltas by 16. The wall is always full (works repeat), so the room loops both ways.
 - Stops = the start (START = -0.44, portrait -0.36), each work (`slotAngle(i+1) - 0.06`), and the exit door (`(N+1.25)·UNIT - 0.06`).
-- Arrows, PageUp/Down, Space: go to the next or previous stop. Enter: open the centred work.
+- Left/Right arrows, PageUp/Down, Space: go to the next or previous stop. Up/Down arrows step closer or back (3b). Enter: open the centred work.
 - Swipe: lock the axis after 8 px. `target = start - drag * UNIT / (0.6 * max(240, axisLength))`, clamped to ±1.6 UNIT. On release, if moved more than 0.08 UNIT go to the next stop that way, else return.
 
 ## 5. Cursor look (mouse only)

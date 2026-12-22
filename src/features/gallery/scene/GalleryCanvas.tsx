@@ -5,7 +5,7 @@ import { Suspense, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import type { Content } from '@/shared/content';
 import { attachInput } from '../input';
-import { paintingPlacement, paintingSize, roomLayout } from '../logic/layout';
+import { paintingPlacement, paintingSize, hangWork, roomLayout } from '../logic/layout';
 import { nearestWork } from '../logic/motion';
 import { closeWork, getUI, motion, openWork, publishWorld } from '../store';
 import { CameraRig } from './CameraRig';
@@ -22,7 +22,8 @@ export default function GalleryCanvas({ content }: { content: Content }) {
   useMemo(() => {
     publishWorld(
       layout,
-      content.works.map((w, index) => {
+      Array.from({ length: layout.count }, (_, index) => {
+        const w = content.works[hangWork(layout, index)];
         const size = paintingSize(w.w, w.h);
         return { index, ...size, inset: paintingPlacement(layout, index, size.width).inset };
       }),
@@ -70,9 +71,10 @@ export default function GalleryCanvas({ content }: { content: Content }) {
         <Suspense fallback={null}>
           <RoomSurfaces layout={layout} />
           <TitleCard title={content.title} subtitle={content.subtitle} layout={layout} />
-          {content.works.map((w, i) => (
-            <Painting key={w.slug} work={w} index={i} layout={layout} />
-          ))}
+          {Array.from({ length: layout.count }, (_, i) => {
+            const w = content.works[hangWork(layout, i)];
+            return <Painting key={`${w.slug}-${i}`} work={w} index={i} layout={layout} />;
+          })}
           <Fixtures layout={layout} />
           <Door layout={layout} />
           <CameraRig />

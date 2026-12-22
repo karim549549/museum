@@ -14,8 +14,12 @@ test('room loads, walks, opens and closes a catalog', async ({ page }) => {
   page.on('pageerror', (e) => errors.push(e.message));
   await enterRoom(page);
   await page.waitForTimeout(800);
-  await shot(page, '1-start');
+  await shot(page, '1-start-centre-view');
 
+  // the visitor starts in the wide centre view: step up to the wall, then walk
+  await page.keyboard.press('ArrowUp');
+  await page.waitForTimeout(1800);
+  await shot(page, '1b-wall-view');
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(1500);
   await shot(page, '2-first-work');
@@ -82,12 +86,11 @@ test('contact page renders the form', async ({ page }) => {
 test('exit door walks out to the grid wall', async ({ page, isMobile }) => {
   await enterRoom(page);
   await page.waitForTimeout(600);
-  // the walk runs from the title to the door: one stop per work, then the door
-  for (let i = 0; i < 7; i++) {
-    await page.keyboard.press('ArrowRight');
-    await page.waitForTimeout(250);
-  }
-  await page.waitForTimeout(1600);
+  // step up to the wall; the door is the stop just before the title (the wall loops)
+  await page.keyboard.press('ArrowUp');
+  await page.waitForTimeout(400);
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(2200);
   await shot(page, '5-door');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(1100);

@@ -16,6 +16,7 @@ import {
   motion,
   onPopState,
   openWork,
+  setStand,
   setUI,
   startExit,
   stepWork,
@@ -67,6 +68,11 @@ export function attachInput(el: HTMLElement): () => void {
       e.preventDefault();
       touched();
       if (getUI().introActive || !world.layout) return;
+      if (e.ctrlKey) {
+        // trackpad pinch (and ctrl + wheel): pinch out = step up to the wall, pinch in = step back
+        if (Math.abs(e.deltaY) > 2 && getUI().openIndex < 0) setStand(e.deltaY > 0 ? 1 : 0);
+        return;
+      }
       if (getUI().openIndex >= 0) return closeWork();
       motion.target += wheelToRadians(e.deltaY, e.deltaX, e.deltaMode, world.layout.radius);
       if (!world.layout.loops) motion.target = clampWalk(motion.target, stops());
@@ -88,18 +94,33 @@ export function attachInput(el: HTMLElement): () => void {
         if (open) closeWork();
         break;
       case 'ArrowRight':
-      case 'ArrowDown':
       case 'PageDown':
         e.preventDefault();
         if (open) stepWork(1);
         else go(1);
         break;
       case 'ArrowLeft':
-      case 'ArrowUp':
       case 'PageUp':
         e.preventDefault();
         if (open) stepWork(-1);
         else go(-1);
+        break;
+      // step back to the wide centre view, or up to the wall
+      case 'ArrowDown':
+      case 's':
+      case 'S':
+        if (interactive && e.key !== 'ArrowDown') return;
+        e.preventDefault();
+        if (open) stepWork(1);
+        else setStand(1);
+        break;
+      case 'ArrowUp':
+      case 'w':
+      case 'W':
+        if (interactive && e.key !== 'ArrowUp') return;
+        e.preventDefault();
+        if (open) stepWork(-1);
+        else setStand(0);
         break;
       case ' ':
         if (interactive) return;
@@ -109,7 +130,8 @@ export function attachInput(el: HTMLElement): () => void {
         break;
       case 'Enter':
         if (interactive || open) return;
-        if (facingDoor()) startExit();
+        if (motion.backTarget > 0.5) setStand(0);
+        else if (facingDoor()) startExit();
         else openWork(nearestWork(motion.target + 0.06, world.layout.unit, world.layout.count));
         break;
     }
@@ -184,6 +206,45 @@ export function attachInput(el: HTMLElement): () => void {
   }) as never;
   on(window, 'pointerup', end);
   on(window, 'pointercancel', end);
+
+  // two-finger pinch on touch screens: spread = step up to the wall, pinch = step back
+  const fingers = new Map<number, { x: number; y: number }>();
+  let pinchFrom = 0;
+  const spread = () => {
+    const [a, b] = [...fingers.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+  on(el, 'pointerdown', ((e: PointerEvent) => {
+    if (e.pointerType !== 'touch') return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.size === 2) {
+      pinchFrom = spread();
+      swipe = null; // two fingers do not walk
+      motion.dragging = false;
+    }
+  }) as never);
+  on(window, 'pointermove', ((e: PointerEvent) => {
+    if (!fingers.has(e.pointerId)) return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.size !== 2 || pinchFrom <= 0) return;
+    const ratio = spread() / pinchFrom;
+    if (ratio > 1.25 || ratio < 0.8) {
+      if (getUI().openIndex < 0) setStand(ratio > 1 ? 0 : 1);
+      pinchFrom = 0;
+    }
+  }) as never);
+  const lift = ((e: PointerEvent) => {
+    fingers.delete(e.pointerId);
+    if (fingers.size < 2) pinchFrom = 0;
+  }) as never;
+  on(window, 'pointerup', lift);
+  on(window, 'pointercancel', lift);
+
+  // double-click: step up to the wall from the centre, or back from the wall
+  on(el, 'dblclick', (() => {
+    if (getUI().openIndex >= 0 || getUI().introActive) return;
+    setStand(motion.backTarget > 0.5 ? 0 : 1);
+  }) as never);
 
   on(window, 'popstate', onPopState as never);
 

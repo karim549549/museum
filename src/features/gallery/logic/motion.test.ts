@@ -13,7 +13,15 @@ import {
   swipeTarget,
   wheelToRadians,
 } from './motion';
-import { introPosition, walkDistance, walkPose, openPose, facePose } from './poses';
+import {
+  introPosition,
+  walkDistance,
+  walkPose,
+  centrePose,
+  standPose,
+  openPose,
+  facePose,
+} from './poses';
 import { paintingSize, point, roomLayout } from './layout';
 
 describe('damp', () => {
@@ -110,6 +118,27 @@ describe('poses', () => {
     expect(yaw).toBeCloseTo(19, 1);
     // looking towards the wall, not into the room
     expect(f[0] * Math.cos(camA) + f[1] * Math.sin(camA)).toBeGreaterThan(0);
+  });
+  it('centre view stands past the room centre and sees most of the room', () => {
+    const big = roomLayout(6);
+    const p = centrePose(big, 0.5, 16 / 10);
+    expect(Math.hypot(p.pos[0], p.pos[2])).toBeCloseTo(0.6 * big.radius);
+    const hHalf = Math.atan(Math.tan((76 * Math.PI) / 360) * 1.6);
+    const toL = Math.atan2(p.look[2] - p.pos[2], p.look[0] - p.pos[0]);
+    let seen = 0;
+    for (let i = 0; i < big.count; i++) {
+      const w = point((i + 1) * big.unit, big.radius, 1.68);
+      const toW = Math.atan2(w.z - p.pos[2], w.x - p.pos[0]);
+      if (Math.abs(Math.atan2(Math.sin(toW - toL), Math.cos(toW - toL))) < hHalf) seen++;
+    }
+    expect(seen).toBeGreaterThanOrEqual(9);
+  });
+  it('standPose is the wall view at 0 and the centre view at 1', () => {
+    const big = roomLayout(6);
+    expect(standPose(big, 0.4, 1.6, 0)).toEqual(walkPose(big, 0.4, 1.6));
+    const c = standPose(big, 0.4, 1.6, 1);
+    const e = centrePose(big, 0.4, 1.6);
+    c.pos.forEach((x, i) => expect(x).toBeCloseTo(e.pos[i]));
   });
   it('shows about five works across a 16:10 screen', () => {
     const big = roomLayout(23);

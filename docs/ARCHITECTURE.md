@@ -50,16 +50,16 @@ src/
 ## Layout maths (`layout.ts`)
 ```
 N      = number of works
-UNITS  = N + 2.5                        // title slot + works + a gap
+HANGS  = N >= 24 ? N : N * round(24 / N) // hanging places: works repeat in order until the wall is full
+UNITS  = HANGS + 2.5                    // title slot + hangs + the door gap
 SPACING = 4.27                          // metres between works (measured in the reference gallery)
 R      = max(18, UNITS * SPACING / 2π)  // wall radius (reference room: 18 m)
-LOOPS  = UNITS * SPACING >= 2π * 18     // works go all the way round
-UNIT   = LOOPS ? 2π / UNITS : SPACING / R   // angle per slot
+UNIT   = 2π / UNITS                     // angle per slot; the wall is full, walking loops
 Rwalk  = R - 4.1                        // camera path, 4.1 m off the wall (see ANIMATIONS.md §3)
 SPOT_OFFSET = (H - 0.35 - HANG) * tan 30° // ceiling spots, museum 30° rule
 H = 5.6, EYE = 1.6, HANG = 1.68
 SKY_R  = 0.28 * R                       // skylight radius
-slotAngle(s) = s * UNIT                 // title is slot 0, work i is slot i+1
+slotAngle(s) = s * UNIT                 // title is slot 0, hang i is slot i+1, showing work i % N
 point(a, r, y) = (cos a * r, y, sin a * r)
 
 painting height = aspect < 1 ? 1.9 : min(1.72, 2.15 / aspect)

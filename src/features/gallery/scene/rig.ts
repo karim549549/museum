@@ -10,7 +10,7 @@ import {
   introRotationT,
   introStartPose,
   openPose,
-  walkPose,
+  standPose,
   type Pose,
 } from '../logic/poses';
 import { getUI, motion, setUI, world, beginReturnWalk } from '../store';
@@ -79,7 +79,9 @@ export function stepRig(
   motion.pos = reducedMotion ? motion.target : damp(motion.pos, motion.target, walkRate, dt);
 
   if (motion.returnStart === 0 && s.frames >= 3) beginReturnWalk(doorAngle(layout) - 0.06);
-  const walk = walkPose(layout, motion.pos, aspect);
+  motion.back = reducedMotion ? motion.backTarget : damp(motion.back, motion.backTarget, 1.9, dt);
+  if (Math.abs(motion.back - motion.backTarget) < 0.001) motion.back = motion.backTarget;
+  const walk = standPose(layout, motion.pos, aspect, motion.back);
 
   // ---- intro ----
   if (ui.introActive) {
@@ -97,7 +99,7 @@ export function stepRig(
       const u = clamp((s.introClock - 1.3) / 4.2, 0, 1);
       const to = s.introTo!;
       const fromP = s.introFrom.pose;
-      const toPose = walkPose(layout, motion.pos, aspect);
+      const toPose = standPose(layout, motion.pos, aspect, motion.back);
       const pos = introPosition(layout, fromP.pos, toPose.pos, u);
       cam.position.set(...pos);
       quatFor(s, toPose, to.q);
@@ -114,7 +116,7 @@ export function stepRig(
 
   // ---- look: cursor to the left turns to face the nearest work (touch: hold still 0.55 s) ----
   const open = ui.openIndex;
-  if (motion.exitStart >= 0 || motion.returnStart >= 0) motion.lookTarget = 0;
+  if (motion.exitStart >= 0 || motion.returnStart >= 0 || motion.back > 0.05) motion.lookTarget = 0;
   else if (motion.mouse && open < 0 && !motion.dragging) motion.lookTarget = lookWanted(motion.mx);
   else if (motion.touch && open < 0) {
     s.touchIdle =

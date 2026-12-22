@@ -32,6 +32,30 @@ export function walkDistance(layout: RoomLayout, aspect: number) {
  * The visitor walks along the wall and looks ahead along the curve: the work at the stop is large on
  * the left and the next works recede to the right (about five in view on a wide screen).
  */
+/** The centre view sits this far past the room centre (fraction of R), looking back across the room. */
+export const CENTRE_BACK = 0.6;
+
+/**
+ * The wide view: stepped back across the room, past the centre, looking at the wall the visitor was
+ * walking along, so most of the museum is in view. Scrolling turns it round the room.
+ */
+export function centrePose(layout: RoomLayout, pos: number, aspect: number): Pose {
+  const portrait = aspect < 1;
+  const heading = pos + 0.06 + 3 / layout.radius;
+  return {
+    pos: v(point(heading + Math.PI, CENTRE_BACK * layout.radius, EYE + 0.1)),
+    look: v(point(heading, layout.radius, HANG + 0.35)),
+    fov: portrait ? 92 : 76,
+  };
+}
+
+/** Where the visitor stands: the wall view (0), the centre view (1), or on the way between. */
+export function standPose(layout: RoomLayout, pos: number, aspect: number, back: number): Pose {
+  const walk = walkPose(layout, pos, aspect);
+  if (back <= 0.0005) return walk;
+  return blendPose(walk, centrePose(layout, pos, aspect), easeInOutCubic(clamp(back, 0, 1)));
+}
+
 export function walkPose(layout: RoomLayout, pos: number, aspect: number): Pose {
   const portrait = aspect < 1;
   const { r, fov } = walkDistance(layout, aspect);

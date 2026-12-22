@@ -3,7 +3,10 @@ export const EYE = 1.6;
 export const HANG = 1.68;
 
 export interface RoomLayout {
+  /** Hanging places on the wall. Works repeat round the wall until it is full. */
   count: number;
+  /** Distinct works in works.json. Hang i shows work i % works. */
+  works: number;
   units: number;
   unit: number;
   radius: number;
@@ -21,13 +24,29 @@ export const MIN_RADIUS = 18;
 export const SPOT_DROP = 0.35;
 export const SPOT_OFFSET = (H - SPOT_DROP - HANG) * Math.tan(Math.PI / 6);
 
-export function roomLayout(count: number): RoomLayout {
+/** Hanging places that fill the smallest room at the reference spacing (24). */
+export const FULL_WALL = Math.round((2 * Math.PI * MIN_RADIUS) / SPACING - 2.5);
+
+/** How many hanging places a collection gets: works repeat in order round the wall until it is full. */
+export function hangCount(works: number) {
+  if (works >= FULL_WALL) return works;
+  return works * Math.max(1, Math.round(FULL_WALL / works));
+}
+
+/** The work shown at hanging place i. */
+export const hangWork = (layout: RoomLayout, i: number) =>
+  ((i % layout.works) + layout.works) % layout.works;
+
+export function roomLayout(works: number): RoomLayout {
+  const count = hangCount(works);
   const units = count + 2.5;
   const radius = Math.max(MIN_RADIUS, (units * SPACING) / (2 * Math.PI));
-  const loops = units * SPACING >= 2 * Math.PI * MIN_RADIUS;
-  const unit = loops ? (2 * Math.PI) / units : SPACING / radius;
+  // the wall is always full, so walking loops round the room
+  const loops = true;
+  const unit = (2 * Math.PI) / units;
   return {
     count,
+    works,
     units,
     unit,
     radius,

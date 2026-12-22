@@ -9,6 +9,7 @@ import {
   LABEL_GAP,
   LABEL_WIDTH,
   paintingPlacement,
+  hangWork,
   paintingSize,
   wallMount,
   type RoomLayout,
@@ -116,7 +117,7 @@ export function Painting({
       <group position={[label.position.x, 0, label.position.z]} rotation={[0, label.rotationY, 0]}>
         <WallLabel
           title={work.title}
-          line2={`Catalog ${String(index + 1).padStart(2, '0')}`}
+          line2={`Catalog ${String(hangWork(layout, index) + 1).padStart(2, '0')}`}
           x={0}
           y={HANG - height / 2 + LABEL_WIDTH / 4}
           index={index}

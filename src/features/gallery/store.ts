@@ -23,7 +23,15 @@ export const motion = {
   exitStart: -1,
   /** Coming back from the grid wall: -1 = no, 0 = waiting for the room to load, else start time (s). */
   returnStart: -1,
+  /** 0 = beside the wall, 1 = the wide centre view. Damped towards backTarget in the rig. */
+  back: 1,
+  backTarget: 1,
 };
+
+/** Step back to the wide centre view (1) or up to the wall (0). */
+export function setStand(target: 0 | 1) {
+  motion.backTarget = target;
+}
 
 export interface WorldWork {
   index: number;
@@ -90,6 +98,8 @@ export function openWork(i: number, push = true) {
   const was = ui.openIndex >= 0;
   const t = nearestTurn(openAngle(i), motion.pos);
   motion.pos = motion.target = t;
+  // opening a work walks you up to it; closing leaves you beside the wall
+  motion.back = motion.backTarget = 0;
   setUI({ openIndex: i, interacted: true });
   if (push) {
     if (was) history.replaceState({ museumOpen: i }, '');
@@ -118,6 +128,7 @@ export function startExit() {
   const door = nearestTurn((world.layout.count + 1.25) * world.layout.unit, motion.pos);
   motion.pos = motion.target = door;
   motion.exitStart = performance.now() / 1000;
+  motion.backTarget = 0;
   setUI({ interacted: true, veil: 'in' });
   setTimeout(() => {
     motion.exitStart = -1;
@@ -153,6 +164,7 @@ export function returnToRoom() {
 /** Called by the camera rig once the room has drawn: place the visitor in the doorway and lift the veil. */
 export function beginReturnWalk(doorStop: number) {
   motion.pos = motion.target = doorStop;
+  motion.back = motion.backTarget = 0;
   motion.returnStart = performance.now() / 1000;
   setUI({ veil: 'out' });
   setTimeout(() => setUI({ veil: 'none' }), 700);

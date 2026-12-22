@@ -60,6 +60,8 @@ export function GalleryScreen({ content }: { content: Content }) {
     const final = next === 'room' && !webgl2Ok() ? 'grid' : next;
     if (final === 'room' && getUI().mode === 'pending') {
       motion.pos = motion.target = innerWidth < innerHeight ? START_PORTRAIT : START;
+      // after loading the visitor stands back in the wide centre view
+      motion.back = motion.backTarget = 1;
       const intro = decideIntro();
       if (intro) sessionStorage.setItem('museum-intro', '1');
       setUI({ mode: 'room', introActive: intro, introDone: !intro });
