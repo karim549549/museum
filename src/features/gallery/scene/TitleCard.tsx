@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { HANG, TITLE_WIDTH, slotAngle, type RoomLayout } from '../logic/layout';
+import { HANG, TITLE_WIDTH, slotAngle, wallMount, type RoomLayout } from '../logic/layout';
 import { makeTitleTexture } from './textures';
 
 export function TitleCard({
@@ -14,11 +14,10 @@ export function TitleCard({
   layout: RoomLayout;
 }) {
   const map = useMemo(() => makeTitleTexture(title, subtitle), [title, subtitle]);
-  const a = slotAngle(layout, 0);
-  const R = layout.radius;
+  const m = wallMount(layout, slotAngle(layout, 0), 0, TITLE_WIDTH / 2);
   return (
-    <group position={[Math.cos(a) * R, 0, Math.sin(a) * R]} rotation={[0, -Math.PI / 2 - a, 0]}>
-      <mesh position={[0, HANG + 0.2, 0.05]}>
+    <group position={[m.position.x, 0, m.position.z]} rotation={[0, m.rotationY, 0]}>
+      <mesh position={[0, HANG + 0.2, 0]}>
         <planeGeometry args={[TITLE_WIDTH, TITLE_WIDTH * (448 / 1024)]} />
         <meshBasicMaterial map={map} transparent />
       </mesh>

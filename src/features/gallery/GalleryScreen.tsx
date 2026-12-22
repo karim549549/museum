@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import type { Content } from '@/shared/content';
 import { Header } from '@/shared/ui';
 import { Grid } from './grid/Grid';
+import { START, START_PORTRAIT } from './logic/motion';
 import { getUI, motion, setUI, useUI } from './store';
 import { Hints } from './ui/Hints';
 import { Loader } from './ui/Loader';
@@ -56,6 +57,7 @@ export function GalleryScreen({ content }: { content: Content }) {
       saved === 'grid' || saved === 'room' ? saved : reduce || !webgl2Ok() ? 'grid' : 'room';
     const final = next === 'room' && !webgl2Ok() ? 'grid' : next;
     if (final === 'room' && getUI().mode === 'pending') {
+      motion.pos = motion.target = innerWidth < innerHeight ? START_PORTRAIT : START;
       const intro = decideIntro();
       if (intro) sessionStorage.setItem('museum-intro', '1');
       setUI({ mode: 'room', introActive: intro, introDone: !intro });

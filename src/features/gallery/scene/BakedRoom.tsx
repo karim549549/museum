@@ -1,0 +1,60 @@
+'use client';
+
+import { useLoader } from '@react-three/fiber';
+import { useEffect, useMemo } from 'react';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { setUI } from '../store';
+
+const SURFACES = ['Wall_A', 'Wall_B', 'Floor', 'Ceiling', 'Strip'];
+
+/** Blur a baked image slightly to hide sampling noise. */
+function soften(tex: THREE.Texture | null, px: number) {
+  if (!tex) return null;
+  const img = tex.image as CanvasImageSource & { width: number; height: number };
+  if (!px || !img?.width) {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+  const c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  const g = c.getContext('2d')!;
+  g.filter = `blur(${px}px)`;
+  g.drawImage(img, 0, 0);
+  const out = new THREE.CanvasTexture(c);
+  out.colorSpace = THREE.SRGBColorSpace;
+  out.flipY = tex.flipY;
+  out.wrapS = tex.wrapS;
+  out.wrapT = tex.wrapT;
+  out.anisotropy = 4;
+  return out;
+}
+
+/** Room with lighting pre-rendered in Blender. Each surface shows its baked image, unlit. */
+export function BakedRoom({ url }: { url: string }) {
+  const gltf = useLoader(GLTFLoader, url);
+  const scene = useMemo(() => {
+    const root = gltf.scene.clone(true);
+    const drop: THREE.Object3D[] = [];
+    root.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      if (!SURFACES.includes(o.name)) {
+        drop.push(o);
+        return;
+      }
+      const src = o.material as THREE.MeshStandardMaterial;
+      const map = soften(src.emissiveMap, o.name === 'Strip' ? 0 : 1.6);
+      o.material = new THREE.MeshBasicMaterial({ map, color: map ? '#ffffff' : '#dddddd' });
+    });
+    drop.forEach((o) => o.parent?.remove(o));
+    return root;
+  }, [gltf]);
+
+  useEffect(() => {
+    setUI({ baked: true });
+    return () => setUI({ baked: false });
+  }, []);
+
+  return <primitive object={scene} />;
+}

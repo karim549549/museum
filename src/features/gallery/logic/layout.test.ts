@@ -10,6 +10,7 @@ import {
   roomLayout,
   slotAngle,
   slotExtent,
+  wallMount,
 } from './layout';
 
 describe('roomLayout', () => {
@@ -100,5 +101,14 @@ describe('room fit (4, 8 and 40 works)', () => {
     const p = paintingPlacement(l, 0, widest);
     const sag = l.radius - Math.sqrt(l.radius ** 2 - (widest / 2) ** 2);
     expect(p.inset).toBeGreaterThanOrEqual(sag);
+  });
+});
+
+describe('wallMount', () => {
+  it('keeps both edges of a flat element inside the wall', () => {
+    const l = roomLayout(8);
+    const m = wallMount(l, 1, 2, 0.55);
+    const r = Math.hypot(m.position.x, m.position.z);
+    expect(Math.hypot(r, 0.55)).toBeLessThan(l.radius);
   });
 });

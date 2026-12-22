@@ -1,8 +1,10 @@
 'use client';
 
-import { useMemo } from 'react';
+import { Suspense, useMemo } from 'react';
 import * as THREE from 'three';
 import { EYE, H, type RoomLayout } from '../logic/layout';
+import { useUI } from '../store';
+import { BakedRoom } from './BakedRoom';
 import { makeRadialTexture, makeWallTexture } from './textures';
 
 /** All room surfaces live here so a baked model can replace them later. */
@@ -17,23 +19,29 @@ export function RoomSurfaces({ layout }: { layout: RoomLayout }) {
     [],
   );
 
+  const baked = useUI((u) => u.baked);
   return (
     <group>
-      {/* wall, seen from inside */}
-      <mesh position={[0, H / 2, 0]}>
-        <cylinderGeometry args={[R, R, H, 128, 1, true]} />
-        <meshBasicMaterial map={t.wall} side={THREE.BackSide} />
-      </mesh>
-      {/* floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[R, 96]} />
-        <meshBasicMaterial map={t.floor} />
-      </mesh>
-      {/* ceiling ring with a round skylight */}
-      <mesh position={[0, H, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[skyRadius, R, 96]} />
-        <meshBasicMaterial map={t.ceiling} />
-      </mesh>
+      <Suspense fallback={null}>
+        <BakedRoom url="/room/room.glb" />
+      </Suspense>
+      <group visible={!baked}>
+        {/* wall, seen from inside */}
+        <mesh position={[0, H / 2, 0]}>
+          <cylinderGeometry args={[R, R, H, 128, 1, true]} />
+          <meshBasicMaterial map={t.wall} side={THREE.BackSide} />
+        </mesh>
+        {/* floor */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[R, 96]} />
+          <meshBasicMaterial map={t.floor} />
+        </mesh>
+        {/* ceiling ring with a round skylight */}
+        <mesh position={[0, H, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[skyRadius, R, 96]} />
+          <meshBasicMaterial map={t.ceiling} />
+        </mesh>
+      </group>
       {/* skylight shaft and sky */}
       <mesh position={[0, H + 0.4, 0]}>
         <cylinderGeometry args={[skyRadius, skyRadius, 0.8, 64, 1, true]} />
@@ -54,11 +62,13 @@ export function RoomSurfaces({ layout }: { layout: RoomLayout }) {
           <meshBasicMaterial color="#a69a8c" />
         </mesh>
       </group>
-      {/* warm light strip where wall meets floor */}
-      <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[R - 0.14, R - 0.02, 128]} />
-        <meshBasicMaterial color="#ffdca8" fog={false} />
-      </mesh>
+      <group visible={!baked}>
+        {/* warm light strip where wall meets floor */}
+        <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[R - 0.14, R - 0.02, 128]} />
+          <meshBasicMaterial color="#ffdca8" fog={false} />
+        </mesh>
+      </group>
     </group>
   );
 }

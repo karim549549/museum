@@ -10,10 +10,12 @@ import {
   LABEL_WIDTH,
   paintingPlacement,
   paintingSize,
+  wallMount,
   type RoomLayout,
 } from '../logic/layout';
 import { closeWork, getUI, openWork, useUI } from '../store';
 import { makePoolTexture, makeShadowTexture } from './textures';
+import { WallDecal } from './WallDecal';
 import { WallLabel } from './WallLabel';
 
 function prepare(t: THREE.Texture) {
@@ -26,7 +28,7 @@ export function thumb(image: string) {
   return image.replace('.webp', '-480.webp');
 }
 
-/** One work on the wall. Local frame: +x to the viewer's right, +z into the room, origin on the wall. */
+/** One work on the wall: cover in a shallow box, soft light pool and shadow, label beside it. */
 export function Painting({
   work,
   index,
@@ -40,74 +42,76 @@ export function Painting({
   const place = paintingPlacement(layout, index, width);
   const map = prepare(useLoader(THREE.TextureLoader, thumb(work.image)));
   const near = useUI((u) => u.openIndex === index);
+  const baked = useUI((u) => u.baked);
   const [hi, setHi] = useState<THREE.Texture | null>(null);
   useEffect(() => {
     if (!near || hi) return;
-    new THREE.TextureLoader().load(work.image, (t) => {
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 4;
-      setHi(t);
-    });
+    new THREE.TextureLoader().load(work.image, (t) => setHi(prepare(t)));
   }, [near, hi, work.image]);
   const pool = useMemo(() => makePoolTexture(), []);
   const shadow = useMemo(() => makeShadowTexture(), []);
   const R = layout.radius;
-  const wall = {
-    x: Math.cos(place.angle) * R,
-    z: Math.sin(place.angle) * R,
-  };
+  const labelX = width / 2 + LABEL_GAP + LABEL_WIDTH / 2;
+  const label = wallMount(layout, place.angle, labelX, LABEL_WIDTH / 2);
 
   return (
-    <group position={[wall.x, 0, wall.z]} rotation={[0, place.rotationY, 0]} userData={{ index }}>
-      {/* soft pool of light above the work */}
-      <mesh position={[0, HANG + 1.55, 0.015]}>
-        <planeGeometry args={[5, 3.2]} />
-        <meshBasicMaterial
-          map={pool}
-          transparent
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-          fog={false}
-        />
-      </mesh>
-      {/* soft shadow behind the work */}
-      <mesh position={[0.06, HANG - 0.14, 0.02]}>
-        <planeGeometry args={[width + 1.1, height + 1.1]} />
-        <meshBasicMaterial map={shadow} transparent depthWrite={false} />
-      </mesh>
-      {/* shallow box + cover */}
-      <group position={[0, HANG, place.inset]}>
-        <mesh position={[0, 0, 0.03]}>
-          <boxGeometry args={[width + 0.1, height + 0.1, 0.06]} />
-          <meshBasicMaterial color="#1f1e1c" />
-        </mesh>
-        <mesh
-          position={[0, 0, 0.062]}
-          userData={{ work: index }}
-          onClick={(e) => {
-            if (e.delta >= 8) return;
-            e.stopPropagation();
-            if (getUI().openIndex === index) closeWork();
-            else openWork(index);
-          }}
-          onPointerOver={(e) => {
-            e.stopPropagation();
-            document.body.style.cursor = getUI().openIndex === index ? 'zoom-in' : 'pointer';
-          }}
-          onPointerOut={() => {
-            document.body.style.cursor = '';
-          }}
-        >
-          <planeGeometry args={[width, height]} />
-          <meshBasicMaterial map={hi ?? map} />
-        </mesh>
+    <>
+      {!baked && (
+        <>
+          <WallDecal
+            radius={R - 0.01}
+            angle={place.angle}
+            y={HANG + 1.45}
+            width={4.2}
+            height={3.4}
+            map={pool}
+            additive
+          />
+          <WallDecal
+            radius={R - 0.015}
+            angle={place.angle + 0.05 / R}
+            y={HANG - 0.14}
+            width={width + 1.0}
+            height={height + 1.0}
+            map={shadow}
+          />
+        </>
+      )}
+      <group position={[place.position.x, 0, place.position.z]} rotation={[0, place.rotationY, 0]}>
+        <group position={[0, HANG, 0]}>
+          <mesh position={[0, 0, 0.03]}>
+            <boxGeometry args={[width + 0.1, height + 0.1, 0.06]} />
+            <meshBasicMaterial color="#1f1e1c" />
+          </mesh>
+          <mesh
+            position={[0, 0, 0.062]}
+            onClick={(e) => {
+              if (e.delta >= 8) return;
+              e.stopPropagation();
+              if (getUI().openIndex === index) closeWork();
+              else openWork(index);
+            }}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              document.body.style.cursor = getUI().openIndex === index ? 'zoom-in' : 'pointer';
+            }}
+            onPointerOut={() => {
+              document.body.style.cursor = '';
+            }}
+          >
+            <planeGeometry args={[width, height]} />
+            <meshBasicMaterial map={hi ?? map} />
+          </mesh>
+        </group>
       </group>
-      <WallLabel
-        title={work.title}
-        line2={`Catalog ${String(index + 1).padStart(2, '0')}`}
-        x={width / 2 + LABEL_GAP + LABEL_WIDTH / 2}
-        y={HANG - height / 2 + LABEL_WIDTH / 4}
-      />
-    </group>
+      <group position={[label.position.x, 0, label.position.z]} rotation={[0, label.rotationY, 0]}>
+        <WallLabel
+          title={work.title}
+          line2={`Catalog ${String(index + 1).padStart(2, '0')}`}
+          x={0}
+          y={HANG - height / 2 + LABEL_WIDTH / 4}
+        />
+      </group>
+    </>
   );
 }

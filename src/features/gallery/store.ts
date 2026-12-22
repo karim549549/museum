@@ -42,6 +42,7 @@ export interface UIState {
   introDone: boolean;
   interacted: boolean;
   leaving: boolean;
+  baked: boolean;
 }
 
 let ui: UIState = {
@@ -52,6 +53,7 @@ let ui: UIState = {
   introDone: true,
   interacted: false,
   leaving: false,
+  baked: false,
 };
 const listeners = new Set<() => void>();
 
@@ -109,4 +111,8 @@ export function onPopState(e: PopStateEvent) {
   const open = e.state && e.state.museumOpen;
   if (open === undefined || open === null) finishClose();
   else if (ui.openIndex < 0) openWork(open, false);
+}
+
+if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'production') {
+  Object.assign(window, { __museum: { motion, world, getUI } });
 }

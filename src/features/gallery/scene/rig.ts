@@ -1,14 +1,6 @@
 import * as THREE from 'three';
 import { HANG, paintingPlacement } from '../logic/layout';
-import {
-  clamp,
-  damp,
-  lookWanted,
-  nearestWork,
-  smoothstep,
-  START,
-  START_PORTRAIT,
-} from '../logic/motion';
+import { clamp, damp, lookWanted, nearestWork, smoothstep } from '../logic/motion';
 import {
   blendPose,
   facePose,
@@ -47,11 +39,6 @@ export function createRigState() {
   };
 }
 export type RigState = ReturnType<typeof createRigState>;
-
-/** Start the walk at the first stop. */
-export function resetRig(s: RigState, width: number, height: number) {
-  if (!s.init) motion.pos = motion.target = width < height ? START_PORTRAIT : START;
-}
 
 function quatFor(s: RigState, pose: Pose, out: THREE.Quaternion) {
   s.m.lookAt(s.p.set(...pose.pos), s.l.set(...pose.look), UP);

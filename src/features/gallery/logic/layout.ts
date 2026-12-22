@@ -65,3 +65,21 @@ export const TITLE_WIDTH = 3.2;
 export function slotExtent(paintingWidth: number) {
   return { left: paintingWidth / 2, right: paintingWidth / 2 + LABEL_GAP + LABEL_WIDTH };
 }
+
+/** How far a flat element of the given half-width must sit in front of the curved wall so its edges stay visible. */
+export function wallSag(radius: number, halfWidth: number) {
+  return radius - Math.sqrt(Math.max(0, radius * radius - halfWidth * halfWidth));
+}
+
+/** Transform for a flat element on the wall at `angle`, shifted `offsetX` wall units to the viewer's right. */
+export function wallMount(
+  layout: RoomLayout,
+  angle: number,
+  offsetX: number,
+  halfWidth: number,
+  gap = 0.02,
+) {
+  const a = angle + offsetX / layout.radius;
+  const r = layout.radius - wallSag(layout.radius, halfWidth) - gap;
+  return { position: point(a, r, 0), rotationY: -Math.PI / 2 - a };
+}
