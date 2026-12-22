@@ -17,7 +17,7 @@ SAMPLES = 16 if QUICK else 128
 if "--samples" in argv:
     SAMPLES = int(argv[argv.index("--samples") + 1])
 SCALE = 0.5 if (QUICK or HALF) else 1.0
-POWER = float(argv[argv.index("--power") + 1]) if "--power" in argv else 0.15
+POWER = float(argv[argv.index("--power") + 1]) if "--power" in argv else 1.0
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 works = json.load(open(os.path.join(ROOT, "content", "works.json"), encoding="utf-8"))["works"]
@@ -41,8 +41,22 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.engine = "CYCLES"
 scene.cycles.device = "CPU"
+try:
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    for t in ("OPTIX", "CUDA"):
+        prefs.compute_device_type = t
+        prefs.get_devices()
+        gpus = [d for d in prefs.devices if d.type == t]
+        if gpus:
+            for d in prefs.devices: d.use = d.type == t
+            scene.cycles.device = "GPU"
+            print("GPU", t, [d.name for d in gpus])
+            break
+except Exception as ex:
+    print("GPU setup failed, using CPU:", ex)
 scene.cycles.samples = SAMPLES
-scene.cycles.use_denoising = False
+scene.cycles.use_denoising = True
+scene.cycles.denoiser = "OPENIMAGEDENOISE"
 scene.view_settings.view_transform = "Standard"
 scene.world = bpy.data.worlds.new("W")
 scene.world.use_nodes = True
@@ -119,10 +133,9 @@ floor = disc("Floor", 0, R, 0, up=True)
 ceil_ = disc("Ceiling", SKY_R, R, H, up=False)
 strip = ring_wall("Strip", 0, 2 * math.pi, 0.0, 0.07, R - 0.03, 192)
 
-# bench: low box at the centre
+# bench: round, radius 1.6, height 0.45
 bm = bmesh.new()
-bmesh.ops.create_cube(bm, size=1.0)
-bmesh.ops.scale(bm, vec=(2.4, 0.8, 0.45), verts=bm.verts)
+bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=64, radius1=1.6, radius2=1.6, depth=0.45)
 bmesh.ops.translate(bm, vec=(0, 0, 0.225), verts=bm.verts)
 me = bpy.data.meshes.new("Bench"); bm.to_mesh(me); bm.free()
 bench = bpy.data.objects.new("Bench", me); scene.collection.objects.link(bench)
@@ -130,7 +143,7 @@ bpy.context.view_layer.objects.active = bench
 bench.select_set(True)
 bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.03)
+bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.02)
 bpy.ops.object.mode_set(mode="OBJECT")
 bench.select_set(False)
 
@@ -174,10 +187,32 @@ def strip_mat():
 def assign(ob, m):
     ob.data.materials.clear(); ob.data.materials.append(m)
 
-plaster = lambda n: principled(n, (0.88, 0.86, 0.83), 0.85, bump=0.15, scale=120)
+def tile_floor():
+    m, nt, out = mat_nodes("Tiles")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.inputs["Roughness"].default_value = 1.0
+    if "Specular IOR Level" in bsdf.inputs: bsdf.inputs["Specular IOR Level"].default_value = 0.0
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    br = nt.nodes.new("ShaderNodeTexBrick")
+    br.offset = 0.0; br.squash = 1.0
+    br.inputs["Scale"].default_value = 1.0 / 0.8
+    br.inputs["Brick Width"].default_value = 1.0
+    br.inputs["Row Height"].default_value = 1.0
+    br.inputs["Mortar Size"].default_value = 0.012
+    br.inputs["Mortar Smooth"].default_value = 0.2
+    br.inputs["Bias"].default_value = 0.0
+    br.inputs["Color1"].default_value = (0.50, 0.485, 0.45, 1)
+    br.inputs["Color2"].default_value = (0.48, 0.465, 0.43, 1)
+    br.inputs["Mortar"].default_value = (0.30, 0.29, 0.27, 1)
+    nt.links.new(tc.outputs["Object"], br.inputs["Vector"])
+    nt.links.new(br.outputs["Color"], bsdf.inputs["Base Color"])
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    return m
+
+plaster = lambda n: principled(n, (0.86, 0.85, 0.82), 0.9)
 assign(wallA, plaster("PlasterA")); assign(wallB, plaster("PlasterB"))
-assign(floor, principled("Concrete", (0.07, 0.07, 0.075), 0.22, bump=0.08, scale=18, spec=0.5))
-assign(ceil_, principled("Ceil", (0.9, 0.9, 0.9), 0.95))
+assign(floor, tile_floor())
+assign(ceil_, principled("Ceil", (0.92, 0.92, 0.92), 1.0, spec=0.0))
 assign(bench, fabric())
 assign(strip, strip_mat())
 
@@ -200,6 +235,9 @@ for i, w in enumerate(works):
     b.rotation_euler = (0, 0, -a + math.pi / 2)
     occluders.append(b)
 
+def _p(flag, d): return float(argv[argv.index(flag) + 1]) if flag in argv else d
+SKY_P, FILL_P, SPOT_P, DOOR_P = _p("--sky", 250), _p("--fill", 40), _p("--spot", 350), _p("--door", 120)
+
 def add_light(name, kind, loc, target, power, color, size=1.0, shape="DISK"):
     ld = bpy.data.lights.new(name, kind)
     ld.energy = power * POWER
@@ -207,8 +245,8 @@ def add_light(name, kind, loc, target, power, color, size=1.0, shape="DISK"):
     if kind == "AREA":
         ld.shape = shape; ld.size = size
     elif kind == "SPOT":
-        ld.spot_size = math.radians(75); ld.spot_blend = 0.9
-        ld.shadow_soft_size = 0.15
+        ld.spot_size = math.radians(28 if name == "Spot" else 70); ld.spot_blend = 0.35
+        ld.shadow_soft_size = 0.05
     ob = bpy.data.objects.new(name, ld)
     scene.collection.objects.link(ob)
     ob.location = loc
@@ -216,15 +254,15 @@ def add_light(name, kind, loc, target, power, color, size=1.0, shape="DISK"):
     ob.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
     return ob
 
-# skylight: cool disc just above the ceiling opening
-add_light("Sky", "AREA", (0, 0, H + 0.8), (0, 0, 0), 9000, (0.82, 0.9, 1.0), size=SKY_R * 2)
-# soft warm fill below the ceiling
-add_light("Fill", "AREA", (0, 0, H - 0.4), (0, 0, 0), 1800, (1.0, 0.93, 0.82), size=R * 1.2)
-# one warm spot above each work and the title (slot 0)
-for s in [0.0] + slots:
-    loc = bpos(s, R - 1.6, H - 0.35)
-    tgt = bpos(s, R, HANG + (0.5 if s == 0.0 else 0.0))
-    add_light("Spot", "SPOT", loc, tgt, 700, (1.0, 0.88, 0.7))
+# skylight: cool disc just above the ceiling opening (weak)
+add_light("Sky", "AREA", (0, 0, H + 0.8), (0, 0, 0), SKY_P, (0.82, 0.9, 1.0), size=SKY_R * 2)
+add_light("Fill", "AREA", (0, 0, H - 0.4), (0, 0, 0), FILL_P, (1.0, 0.93, 0.82), size=R * 1.2)
+for s_ in [0.0] + slots:
+    loc = bpos(s_, R - 1.6, H - 0.35)
+    tgt = bpos(s_, R, 1.88 if s_ == 0.0 else 1.78)
+    add_light("Spot", "SPOT", loc, tgt, SPOT_P, (1.0, 0.72, 0.45))
+doorA = (N + 1.25) * UNIT
+add_light("Door", "SPOT", bpos(doorA, R - 1.0, H - 0.1), bpos(doorA, R, 1.2), DOOR_P, (1.0, 0.75, 0.5))
 
 # bake
 def bake_image(ob, w, h):
@@ -243,7 +281,7 @@ def bake_image(ob, w, h):
     return img
 
 SIZES = {"Wall_A": (4096, 512), "Wall_B": (4096, 512), "Floor": (2048, 2048),
-         "Ceiling": (1024, 1024), "Bench": (1024, 256), "Strip": (1024, 16)}
+         "Ceiling": (1024, 1024), "Bench": (1024, 1024), "Strip": (1024, 16)}
 imgs = {}
 for ob in [wallA, wallB, floor, ceil_, bench, strip]:
     imgs[ob.name] = bake_image(ob, *SIZES[ob.name])
