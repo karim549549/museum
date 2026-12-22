@@ -29,8 +29,10 @@ os.makedirs(os.path.dirname(OUT), exist_ok=True)
 # layout maths (docs/ARCHITECTURE.md)
 N = len(works)
 UNITS = N + 2.5
-UNIT = 2 * math.pi / UNITS
-R = max(8.5, UNITS * 4.3 / (2 * math.pi))
+SPACING = 4.27
+R = max(18.0, UNITS * SPACING / (2 * math.pi))
+LOOPS = UNITS * SPACING >= 2 * math.pi * 18.0
+UNIT = 2 * math.pi / UNITS if LOOPS else SPACING / R
 H, HANG = 5.6, 1.68
 SKY_R = 0.28 * R
 
@@ -127,11 +129,11 @@ def disc(name, r_in, r_out, z, seg=96, up=True):
     orient(ob, lambda c: Vector((0, 0, 1 if up else -1)))
     return ob
 
-wallA = ring_wall("Wall_A", 0, math.pi, 0, H, R, 96)
-wallB = ring_wall("Wall_B", math.pi, 2 * math.pi, 0, H, R, 96)
+wallA = ring_wall("Wall_A", 0, math.pi, 0, H, R, 192)
+wallB = ring_wall("Wall_B", math.pi, 2 * math.pi, 0, H, R, 192)
 floor = disc("Floor", 0, R, 0, up=True)
 ceil_ = disc("Ceiling", SKY_R, R, H, up=False)
-strip = ring_wall("Strip", 0, 2 * math.pi, 0.0, 0.07, R - 0.03, 192)
+strip = ring_wall("Strip", 0, 2 * math.pi, 0.0, 0.07, R - 0.03, 384)
 
 # bench: round, radius 1.6, height 0.45
 bm = bmesh.new()
@@ -180,7 +182,7 @@ def strip_mat():
     m, nt, out = mat_nodes("StripBake")
     e = nt.nodes.new("ShaderNodeEmission")
     e.inputs["Color"].default_value = (1.0, 0.82, 0.55, 1)
-    e.inputs["Strength"].default_value = 3.6
+    e.inputs["Strength"].default_value = 0.7
     nt.links.new(e.outputs[0], out.inputs["Surface"])
     return m
 
@@ -236,7 +238,7 @@ for i, w in enumerate(works):
     occluders.append(b)
 
 def _p(flag, d): return float(argv[argv.index(flag) + 1]) if flag in argv else d
-SKY_P, FILL_P, SPOT_P, DOOR_P = _p("--sky", 1300), _p("--fill", 500), _p("--spot", 450), _p("--door", 120)
+SKY_P, FILL_P, SPOT_P, COVE_P = _p("--sky", 500), _p("--fill", 300), _p("--spot", 360), _p("--cove", 8.0)
 
 def add_light(name, kind, loc, target, power, color, size=1.0, shape="DISK"):
     ld = bpy.data.lights.new(name, kind)
@@ -245,8 +247,8 @@ def add_light(name, kind, loc, target, power, color, size=1.0, shape="DISK"):
     if kind == "AREA":
         ld.shape = shape; ld.size = size
     elif kind == "SPOT":
-        ld.spot_size = math.radians(58 if name == "Spot" else 70); ld.spot_blend = 1.0 if name == "Spot" else 0.35
-        ld.shadow_soft_size = 0.2 if name == "Spot" else 0.05
+        ld.spot_size = math.radians(38); ld.spot_blend = 0.6
+        ld.shadow_soft_size = 0.04
     ob = bpy.data.objects.new(name, ld)
     scene.collection.objects.link(ob)
     ob.location = loc
@@ -257,12 +259,20 @@ def add_light(name, kind, loc, target, power, color, size=1.0, shape="DISK"):
 # skylight: cool disc just above the ceiling opening (weak)
 add_light("Sky", "AREA", (0, 0, H + 0.8), (0, 0, 0), SKY_P, (0.82, 0.9, 1.0), size=SKY_R * 2)
 add_light("Fill", "AREA", (0, 0, H - 0.4), (0, 0, 0), FILL_P, (1.0, 0.93, 0.82), size=R * 1.2)
+SPOT_OFF = (H - 0.35 - HANG) * math.tan(math.radians(30))
 for s_ in [0.0] + slots:
-    loc = bpos(s_, R - 1.6, H - 0.35)
-    tgt = bpos(s_, R, 1.88 if s_ == 0.0 else 1.78)
-    add_light("Spot", "SPOT", loc, tgt, SPOT_P, (1.0, 0.72, 0.45))
+    add_light("Spot", "SPOT", bpos(s_, R - SPOT_OFF, 5.25), bpos(s_, R, HANG), SPOT_P, (1.0, 0.76, 0.5))
 doorA = (N + 1.25) * UNIT
-add_light("Door", "SPOT", bpos(doorA, R - 1.0, H - 0.1), bpos(doorA, R, 1.2), DOOR_P, (1.0, 0.75, 0.5))
+add_light("Door", "SPOT", bpos(doorA, R - SPOT_OFF, 5.25), bpos(doorA, R, 1.5), SPOT_P, (1.0, 0.76, 0.5))
+
+# cove: one-sided emissive ring under the ceiling, normals toward the wall (not exported)
+cove = ring_wall("Cove", 0, 2 * math.pi, H - 0.35, H, R - 2.5, 384)
+orient(cove, lambda c: Vector((c.x, c.y, 0)))
+cm, cnt, cout = mat_nodes("CoveMat")
+ce = cnt.nodes.new("ShaderNodeEmission")
+ce.inputs["Color"].default_value = (1.0, 0.9, 0.78, 1); ce.inputs["Strength"].default_value = COVE_P
+cnt.links.new(ce.outputs[0], cout.inputs["Surface"])
+assign(cove, cm)
 
 # bake
 def bake_image(ob, w, h):
@@ -280,15 +290,35 @@ def bake_image(ob, w, h):
     nt.nodes.remove(n)
     return img
 
-SIZES = {"Wall_A": (4096, 512), "Wall_B": (4096, 512), "Floor": (2048, 2048),
+SIZES = {"Wall_A": (8192, 512), "Wall_B": (8192, 512), "Floor": (2048, 2048),
          "Ceiling": (1024, 1024), "Bench": (1024, 1024), "Strip": (1024, 16)}
 imgs = {}
 for ob in [wallA, wallB, floor, ceil_, bench, strip]:
     imgs[ob.name] = bake_image(ob, *SIZES[ob.name])
     print("baked", ob.name, imgs[ob.name].size[:])
 
-# verify and save
+# lighting probes: ambient between works vs pool above each work
 import numpy as np
+cache = {}
+for n in ("Wall_A", "Wall_B"):
+    img = imgs[n]; w, h = img.size
+    arr = np.empty(len(img.pixels), dtype=np.float32); img.pixels.foreach_get(arr)
+    cache[n] = (arr.reshape(h, w, 4)[:, :, :3].mean(axis=2), w, h)
+def sample(a, y):
+    a = a % (2 * math.pi)
+    n = "Wall_A" if a < math.pi else "Wall_B"
+    g, w, h = cache[n]
+    u = (a if a < math.pi else a - math.pi) / math.pi
+    x = int(u * (w - 1)); yy = int(y / H * (h - 1)); r = max(1, int(w * 0.001))
+    return float(g[max(0, yy - 4):yy + 5, max(0, x - r):x + r + 1].mean())
+amb, pool = [], []
+for k in range(N + 1):
+    a = k * UNIT
+    pool.append(max(sample(a, y) for y in (2.4, 2.6, 2.8, 3.0)))
+    amb.append(sample(a + UNIT / 2, 1.68))
+print("PROBE R=%.3f ambient=%.3f pool_peak=%.3f ratio=%.2f" % (R, sum(amb) / len(amb), sum(pool) / len(pool), (sum(pool) / len(pool)) / (sum(amb) / len(amb))))
+
+# verify and save
 bad = []
 for name, img in imgs.items():
     px = np.empty(len(img.pixels), dtype=np.float32); img.pixels.foreach_get(px)
