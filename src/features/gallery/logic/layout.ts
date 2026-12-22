@@ -49,5 +49,19 @@ export function paintingPlacement(layout: RoomLayout, index: number, width: numb
   const half = width / 2;
   const sag = layout.radius - Math.sqrt(layout.radius * layout.radius - half * half);
   const r = layout.radius - sag - 0.06;
-  return { angle, rotationY: -Math.PI / 2 - angle, position: point(angle, r, HANG) };
+  return {
+    angle,
+    rotationY: -Math.PI / 2 - angle,
+    position: point(angle, r, HANG),
+    inset: layout.radius - r,
+  };
+}
+
+export const LABEL_WIDTH = 1.1;
+export const LABEL_GAP = 0.2;
+export const TITLE_WIDTH = 3.2;
+
+/** How far a slot's content reaches to the left and right of the slot centre (wall units). */
+export function slotExtent(paintingWidth: number) {
+  return { left: paintingWidth / 2, right: paintingWidth / 2 + LABEL_GAP + LABEL_WIDTH };
 }

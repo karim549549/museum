@@ -1,0 +1,120 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+import type { Content } from '@/shared/content';
+import { Header } from '@/shared/ui';
+import { Grid } from './grid/Grid';
+import { getUI, motion, setUI, useUI } from './store';
+import { Hints } from './ui/Hints';
+import { Loader } from './ui/Loader';
+import { MiniMap } from './ui/MiniMap';
+import { Panel } from './ui/Panel';
+import { RotateHint } from './ui/RotateHint';
+import { Spotlight } from './ui/Spotlight';
+
+const GalleryCanvas = dynamic(() => import('./scene/GalleryCanvas'), { ssr: false });
+
+function webgl2Ok() {
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+    return !!gl;
+  } catch {
+    return false;
+  }
+}
+
+function decideIntro() {
+  const q = new URLSearchParams(location.search).get('intro');
+  if (q === '1') return true;
+  if (q === '0') return false;
+  if (sessionStorage.getItem('museum-intro')) return false;
+  const nav = performance.getEntriesByType('navigation')[0] as
+    PerformanceNavigationTiming | undefined;
+  if (nav?.type === 'back_forward') return false;
+  if (document.referrer) {
+    try {
+      const r = new URL(document.referrer);
+      if (r.origin === location.origin || /pinterest\./.test(r.hostname)) return false;
+    } catch {}
+  }
+  return true;
+}
+
+export function GalleryScreen({ content }: { content: Content }) {
+  const mode = useUI((s) => s.mode);
+  const introDone = useUI((s) => s.introDone);
+  const leaving = useUI((s) => s.leaving);
+  const router = useRouter();
+
+  useEffect(() => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const saved = sessionStorage.getItem('museum-mode');
+    const next =
+      saved === 'grid' || saved === 'room' ? saved : reduce || !webgl2Ok() ? 'grid' : 'room';
+    const final = next === 'room' && !webgl2Ok() ? 'grid' : next;
+    if (final === 'room' && getUI().mode === 'pending') {
+      const intro = decideIntro();
+      if (intro) sessionStorage.setItem('museum-intro', '1');
+      setUI({ mode: 'room', introActive: intro, introDone: !intro });
+    } else setUI({ mode: final });
+  }, []);
+
+  useEffect(() => {
+    document.body.classList.toggle('room-active', mode === 'room');
+    return () => document.body.classList.remove('room-active');
+  }, [mode]);
+
+  const toggle = () => {
+    const next = mode === 'room' ? 'grid' : 'room';
+    sessionStorage.setItem('museum-mode', next);
+    setUI({ mode: next, openIndex: -1, introActive: false, introDone: true, ready: false });
+  };
+
+  const goContact = (e: React.MouseEvent) => {
+    if (mode !== 'room') return;
+    e.preventDefault();
+    motion.leaveStart = performance.now() / 1000;
+    setUI({ leaving: true });
+    setTimeout(() => router.push('/contact'), 450);
+  };
+
+  const showRoom = mode === 'room';
+  return (
+    <main className={`gallery ${leaving ? 'is-leaving' : ''}`}>
+      {showRoom ? <GalleryCanvas content={content} /> : <Grid works={content.works} />}
+      {showRoom && (
+        <>
+          <Spotlight />
+          <Panel works={content.works} />
+          <Hints />
+          <MiniMap count={content.works.length} />
+          <RotateHint />
+        </>
+      )}
+      <Header
+        title={content.title}
+        overlay={showRoom}
+        hidden={showRoom && !introDone}
+        actions={
+          <>
+            {mode !== 'pending' && (
+              <button className="btn btn--ghost" onClick={toggle}>
+                {showRoom ? 'Grid view' : '3D room'}
+              </button>
+            )}
+            <a className="btn btn--ghost" href="/contact" onClick={goContact}>
+              Contact
+            </a>
+          </>
+        }
+      />
+      {mode !== 'grid' && <Loader title={content.title} />}
+      <noscript>
+        <style>{'.loader{display:none!important}'}</style>
+      </noscript>
+    </main>
+  );
+}

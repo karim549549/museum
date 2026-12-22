@@ -1,0 +1,73 @@
+'use client';
+
+import { Canvas } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo } from 'react';
+import * as THREE from 'three';
+import type { Content } from '@/shared/content';
+import { attachInput } from '../input';
+import { paintingPlacement, paintingSize, roomLayout } from '../logic/layout';
+import { nearestWork } from '../logic/motion';
+import { closeWork, getUI, motion, openWork, publishWorld } from '../store';
+import { CameraRig } from './CameraRig';
+import { Painting } from './Painting';
+import { RoomSurfaces } from './Room';
+import { TitleCard } from './TitleCard';
+
+export default function GalleryCanvas({ content }: { content: Content }) {
+  const layout = useMemo(() => roomLayout(content.works.length), [content.works.length]);
+
+  // publish world data synchronously so the rig and input can read it
+  useMemo(() => {
+    publishWorld(
+      layout,
+      content.works.map((w, index) => {
+        const size = paintingSize(w.w, w.h);
+        return { index, ...size, inset: paintingPlacement(layout, index, size.width).inset };
+      }),
+    );
+  }, [layout, content.works]);
+
+  useEffect(() => {
+    const el = document.getElementById('gallery-canvas')!;
+    const detach = attachInput(el);
+    return () => {
+      detach();
+      document.body.style.cursor = '';
+    };
+  }, []);
+
+  const touch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+
+  return (
+    <div id="gallery-canvas" className="canvas-wrap" tabIndex={-1} aria-label="3D gallery">
+      <Canvas
+        flat
+        dpr={[1, touch ? 1.75 : 2]}
+        camera={{ fov: 60, near: 0.1, far: 200, position: [0, 1.6, 0] }}
+        gl={{
+          antialias: true,
+          powerPreference: 'high-performance',
+          failIfMajorPerformanceCaveat: true,
+        }}
+        onCreated={({ scene }) => {
+          scene.background = new THREE.Color('#bfbeba');
+          scene.fog = new THREE.Fog('#bfbeba', layout.radius * 1.2, layout.radius * 3.2);
+        }}
+        onPointerMissed={() => {
+          if (getUI().openIndex >= 0) closeWork();
+          else if (Math.abs(motion.look) > 0.6)
+            openWork(nearestWork(motion.pos + 0.06, layout.unit, layout.count));
+        }}
+      >
+        <Suspense fallback={null}>
+          <RoomSurfaces layout={layout} />
+          <TitleCard title={content.title} subtitle={content.subtitle} layout={layout} />
+          {content.works.map((w, i) => (
+            <Painting key={w.slug} work={w} index={i} layout={layout} />
+          ))}
+          <CameraRig />
+        </Suspense>
+      </Canvas>
+    </div>
+  );
+}

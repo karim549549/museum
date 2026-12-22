@@ -1,1 +1,1 @@
-export { roomLayout, slotAngle, point, paintingSize } from './logic/layout';
+export { GalleryScreen } from './GalleryScreen';

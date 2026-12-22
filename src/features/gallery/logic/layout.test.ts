@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { EYE, H, HANG, paintingSize, point, roomLayout, slotAngle } from './layout';
+import {
+  EYE,
+  H,
+  HANG,
+  TITLE_WIDTH,
+  paintingPlacement,
+  paintingSize,
+  point,
+  roomLayout,
+  slotAngle,
+  slotExtent,
+} from './layout';
 
 describe('roomLayout', () => {
   it.each([4, 8, 40])('computes constants for %i works', (n) => {
@@ -70,5 +81,24 @@ describe('constants', () => {
     expect(H).toBe(5.6);
     expect(EYE).toBe(1.6);
     expect(HANG).toBe(1.68);
+  });
+});
+
+describe('room fit (4, 8 and 40 works)', () => {
+  it.each([4, 8, 40])('nothing overlaps or sinks into the wall with %i works', (n) => {
+    const l = roomLayout(n);
+    const chord = (slots: number) => 2 * l.radius * Math.sin((slots * l.unit) / 2);
+    const widest = paintingSize(3000, 1000).width;
+    const ext = slotExtent(widest);
+
+    // work -> next work
+    expect(ext.right + ext.left).toBeLessThanOrEqual(chord(1));
+    // title -> first work, last work -> title
+    expect(TITLE_WIDTH / 2 + ext.left).toBeLessThanOrEqual(chord(1));
+    expect(ext.right + TITLE_WIDTH / 2).toBeLessThanOrEqual(chord(2.5));
+
+    const p = paintingPlacement(l, 0, widest);
+    const sag = l.radius - Math.sqrt(l.radius ** 2 - (widest / 2) ** 2);
+    expect(p.inset).toBeGreaterThanOrEqual(sag);
   });
 });

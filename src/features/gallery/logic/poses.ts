@@ -1,0 +1,127 @@
+import { clamp, START, START_PORTRAIT } from './motion';
+import { EYE, HANG, LABEL_GAP, LABEL_WIDTH, point, slotAngle, type RoomLayout } from './layout';
+
+export type V3 = [number, number, number];
+export interface Pose {
+  pos: V3;
+  look: V3;
+  fov: number;
+}
+
+const v = (p: { x: number; y: number; z: number }): V3 => [p.x, p.y, p.z];
+const lerp3 = (a: V3, b: V3, t: number): V3 => [
+  a[0] + (b[0] - a[0]) * t,
+  a[1] + (b[1] - a[1]) * t,
+  a[2] + (b[2] - a[2]) * t,
+];
+
+export function walkPose(layout: RoomLayout, pos: number, portrait: boolean): Pose {
+  const r = portrait ? layout.walkRadius - 1 : layout.walkRadius;
+  const ahead = portrait ? 0.34 : 0.42;
+  return {
+    pos: v(point(pos, r, EYE)),
+    look: v(point(pos + ahead, layout.radius, EYE + 0.1)),
+    fov: portrait ? 88 : 60,
+  };
+}
+
+/** Head-on view of one work with its label, from a distance chosen to fill the screen. */
+export function facePose(
+  layout: RoomLayout,
+  index: number,
+  size: { width: number; height: number },
+  aspect: number,
+  baseFov: number,
+  freeHeight = 0.8,
+): Pose {
+  const a = slotAngle(layout, index + 1);
+  const total = size.width + LABEL_GAP + LABEL_WIDTH;
+  const shift = (LABEL_GAP + LABEL_WIDTH) / 2;
+  const ang = a + shift / layout.radius;
+  const tanOf = (fov: number) => Math.tan((fov * Math.PI) / 360);
+  let fov = baseFov;
+  const dWidth = (f: number) => total / (0.86 * 2 * tanOf(f) * aspect);
+  const dHeight = (f: number) => size.height / (0.62 * 2 * tanOf(f) * freeHeight);
+  let d = Math.max(dWidth(fov), dHeight(fov));
+  if (d > 4.6) {
+    const need = 2 * Math.atan(total / (0.86 * 2 * 4.6 * aspect)) * (180 / Math.PI);
+    fov = clamp(Math.max(fov, need), baseFov, 100);
+    d = Math.max(dWidth(fov), dHeight(fov));
+  }
+  d = clamp(d, 2.4, 4.6);
+  return {
+    pos: v(point(ang, layout.radius - d, HANG)),
+    look: v(point(ang, layout.radius, HANG)),
+    fov,
+  };
+}
+
+/** Blend between walking pose and face pose by amount 0..1. */
+export function blendPose(a: Pose, b: Pose, t: number): Pose {
+  return {
+    pos: lerp3(a.pos, b.pos, t),
+    look: lerp3(a.look, b.look, t),
+    fov: a.fov + (b.fov - a.fov) * t,
+  };
+}
+
+/** Camera in front of an open work along its normal. */
+export function openPose(
+  layout: RoomLayout,
+  index: number,
+  size: { width: number; height: number },
+  inset: number,
+  aspect: number,
+  fov: number,
+  freeHeight = 0.8,
+): Pose {
+  const a = slotAngle(layout, index + 1);
+  const t = Math.tan((fov * Math.PI) / 360);
+  const dH = size.height / (0.8 * 2 * t * freeHeight);
+  const dW = size.width / (0.84 * 2 * t * aspect);
+  const d = clamp(Math.max(dH, dW), 1.6, 9);
+  const surface = layout.radius - inset;
+  return {
+    pos: v(point(a, surface - d, HANG - 0.05)),
+    look: v(point(a, surface, HANG - 0.05)),
+    fov,
+  };
+}
+
+export const introStart = (portrait: boolean) => (portrait ? START_PORTRAIT : START);
+
+/** Intro camera start pose (far side of the room, looking up across it). */
+export function introStartPose(layout: RoomLayout, portrait: boolean): Pose {
+  const angle = introStart(portrait) + Math.PI + 0.42;
+  return {
+    pos: v(point(angle, layout.radius * 0.78, 1.5)),
+    look: v(point(angle + Math.PI, layout.radius, 4.4)),
+    fov: portrait ? 88 : 54,
+  };
+}
+
+export const easeInOutCubic = (u: number) =>
+  u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+
+/** Quadratic Bezier from the intro start to the walking pose; control at 0.48R, height 1.55. */
+export function introPosition(layout: RoomLayout, from: V3, to: V3, u: number): V3 {
+  const e = easeInOutCubic(clamp(u, 0, 1));
+  const mx = (from[0] + to[0]) / 2;
+  const mz = (from[2] + to[2]) / 2;
+  const len = Math.hypot(mx, mz) || 1;
+  const c: V3 = [(mx / len) * 0.48 * layout.radius, 1.55, (mz / len) * 0.48 * layout.radius];
+  const s = 1 - e;
+  return [
+    s * s * from[0] + 2 * s * e * c[0] + e * e * to[0],
+    s * s * from[1] + 2 * s * e * c[1] + e * e * to[1],
+    s * s * from[2] + 2 * s * e * c[2] + e * e * to[2],
+  ];
+}
+
+export function introRotationT(u: number) {
+  return easeInOutCubic(clamp((u - 0.12) / 0.88, 0, 1));
+}
+
+export function introFov(from: number, to: number, u: number) {
+  return from + (to - from) * easeInOutCubic(clamp(u, 0, 1));
+}
