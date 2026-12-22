@@ -44,3 +44,7 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /e2e/screenshots/
+
+# client originals for covers (processed copies live in public/works)
+content/covers/*
+!content/covers/README.md
