@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from 'next';
+import { loadWorks } from '@/shared/content';
 import './globals.css';
 
-const title = 'Hania Tarek | Selected catalogs';
-const description =
-  'A walkable museum of fashion catalogs by designer Hania Tarek. Walk the room, open a catalog, and view it in full on Pinterest.';
+const content = loadWorks();
+const title = `${content.title} | ${content.subtitle}`;
+const description = `A walkable museum of ${content.title}: ${content.subtitle.toLowerCase()}. Walk the room, open a board, and view it in full on Pinterest.`;
 
 export const metadata: Metadata = {
   title,
