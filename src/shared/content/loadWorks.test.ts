@@ -15,6 +15,11 @@ describe('loadWorks', () => {
     expect(() => validateContent({ ...base, works: [work('https://evil.com/x/')] })).toThrow();
     expect(() => validateContent({ ...base, works: [work('https://notpinterest.com/x/')] })).toThrow();
   });
+  it('rejects look-alike hosts', () => {
+    for (const host of ['pinterest.evil.com', 'pinterest.com.evil.com', 'evilpinterest.com']) {
+      expect(() => validateContent({ ...base, works: [work('https://' + host + '/x/')] })).toThrow();
+    }
+  });
   it('rejects duplicate slugs', () => {
     const l = 'https://www.pinterest.com/u/b/';
     expect(() => validateContent({ ...base, works: [work(l), work(l)] })).toThrow();

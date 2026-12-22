@@ -1,10 +1,12 @@
 import raw from '../../../content/works.json';
 import type { Content, Work } from './types';
 
+const PINTEREST_HOSTS = new Set(['pinterest.com', 'www.pinterest.com']);
+
 function isPinterest(link: string): boolean {
   try {
     const u = new URL(link);
-    return u.protocol === 'https:' && /(^|\.)pinterest\.[a-z.]+$/.test(u.hostname);
+    return u.protocol === 'https:' && PINTEREST_HOSTS.has(u.hostname);
   } catch {
     return false;
   }
