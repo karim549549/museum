@@ -1,0 +1,60 @@
+{
+  "title": "Hania Tarek",
+  "subtitle": "Selected catalogs",
+  "works": [
+    {
+      "slug": "alc",
+      "title": "ALC",
+      "image": "/works/alc.webp",
+      "w": 1600,
+      "h": 1200,
+      "description": "",
+      "link": "https://www.pinterest.com/tarekhania6/alc/"
+    },
+    {
+      "slug": "summer-collection",
+      "title": "Summer Collection",
+      "image": "/works/summer-collection.webp",
+      "w": 1200,
+      "h": 1600,
+      "description": "",
+      "link": "https://www.pinterest.com/tarekhania6/summer-collection/"
+    },
+    {
+      "slug": "gn-private-label",
+      "title": "GN Private Label",
+      "image": "/works/gn-private-label.webp",
+      "w": 1600,
+      "h": 1000,
+      "description": "",
+      "link": "https://www.pinterest.com/tarekhania6/gn-private-label/"
+    },
+    {
+      "slug": "alc-spring-roof-shoot",
+      "title": "ALC Spring Roof Shoot",
+      "image": "/works/alc-spring-roof-shoot.webp",
+      "w": 1400,
+      "h": 1400,
+      "description": "",
+      "link": "https://www.pinterest.com/ma7mood26/alc-spring-roof-shoot/"
+    },
+    {
+      "slug": "alc-denims-shoot",
+      "title": "ALC Denims Shoot",
+      "image": "/works/alc-denims-shoot.webp",
+      "w": 1200,
+      "h": 1500,
+      "description": "",
+      "link": "https://www.pinterest.com/omarahmedsamir2014/alc-denims-shoot/"
+    },
+    {
+      "slug": "hana",
+      "title": "HANA",
+      "image": "/works/hana.webp",
+      "w": 1800,
+      "h": 1200,
+      "description": "",
+      "link": "https://www.pinterest.com/tarekhania6/hana/"
+    }
+  ]
+}
